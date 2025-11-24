@@ -1,8 +1,28 @@
 #[cfg(feature = "pq44-runtime")]
-use crate::consensus::{SigBytes, SIG_LEN};
+use std::convert::TryInto;
+
+// Signature types (was in consensus module)
+#[cfg(feature = "pq44-runtime")]
+pub const SIG_LEN: usize = 2420;
 
 #[cfg(feature = "pq44-runtime")]
-use std::convert::TryInto;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SigBytes(pub [u8; SIG_LEN]);
+
+#[cfg(feature = "pq44-runtime")]
+impl SigBytes {
+    pub fn new() -> Self {
+        Self([0u8; SIG_LEN])
+    }
+    
+    pub fn from_bytes(bytes: [u8; SIG_LEN]) -> Self {
+        Self(bytes)
+    }
+    
+    pub fn as_bytes(&self) -> &[u8; SIG_LEN] {
+        &self.0
+    }
+}
 
 #[cfg(feature = "pq44-runtime")]
 pub type SigBytesCompat = SigBytes;

@@ -1,17 +1,15 @@
-//! T4: Double-sign evidence container with reporter signature (spam resistance).
+//! T4: Double-sign evidence container (legacy HotStuff - stub).
+//! DAG-BFT uses different equivocation detection.
 
-use crate::consensus::SigBytes;
-use crate::SignedConsensusMsg;
 use serde::{Deserialize, Serialize};
+use crate::tx::SigBytes;
 
-/// step: 0=Proposal, 1=PreVote, 2=PreCommit
-#[derive(Clone, Debug, Serialize, Deserialize)]
+/// step: 0=Proposal, 1=PreVote, 2=PreCommit (legacy)
+#[derive(Clone, Debug)]
 pub struct DoubleSignEvidence {
     pub height: u64,
     pub round: u32,
     pub step: u8,
-    pub a: SignedConsensusMsg,
-    pub b: SignedConsensusMsg,
-    /// Signature made by the reporter node over a canonical hash of (a,b).
+    // Removed: SignedConsensusMsg fields (HotStuff specific)
     pub reporter_sig: SigBytes,
 }

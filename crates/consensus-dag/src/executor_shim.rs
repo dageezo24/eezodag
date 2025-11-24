@@ -97,7 +97,7 @@ impl DagExecutorShim {
             all_txs,
             &bundle,
         )?;
-        let _exec_elapsed = exec_start.elapsed();
+        let exec_elapsed = exec_start.elapsed();
         
         // 4. Record metrics
         #[cfg(feature = "metrics")]

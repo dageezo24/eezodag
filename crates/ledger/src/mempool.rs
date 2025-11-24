@@ -2,15 +2,11 @@
 use crate::{
     block::{tx_size_bytes, HEADER_BUDGET_BYTES},
     cert_store::CertLookupT4,
-    consensus::SignedConsensusMsg,
-    consensus_sig, sender_from_pubkey_first20,
+    sender_from_pubkey_first20,
     tx::TxWitness,
     tx_types::validate_tx_shape,
     validate_tx_stateful, verify_signed_tx, Accounts, Address, SignedTx, TxCore, TxStateError,
 };
-#[cfg(feature = "pq44-runtime")]
-#[allow(unused_imports)]
-use crate::consensus::SigBytes;
 
 #[derive(Debug, thiserror::Error)]
 pub enum MempoolError {
@@ -122,56 +118,11 @@ impl Mempool {
         }
     }
 
-    pub fn admit_incoming(&mut self, msgs: Vec<SignedConsensusMsg>) {
-        #[cfg(all(feature = "pq44-runtime", feature = "mempool-batch-verify"))]
-        {
-            if msgs.len() >= MP_BATCH_MIN {
-                let flags = consensus_sig::verify_many(
-                    &msgs,
-                    self.chain_id,
-                    &*self.cert_store,
-                );
-                let mut kept = Vec::with_capacity(msgs.len());
-                for (i, m) in msgs.into_iter().enumerate() {
-                    if flags[i] {
-                        kept.push(m);
-                    }
-                }
-                self.enqueue_all(kept);
-                return;
-            }
-        }
-
-        // default path: single-message verify
-        for m in msgs {
-            if self.verify_single(&m) {
-                self.enqueue(m);
-            }
-        }
-    }
-
-    fn verify_single(&self, msg: &SignedConsensusMsg) -> bool {
-        #[cfg(feature = "pq44-runtime")]
-        {
-            consensus_sig::verify_core(msg, &self.chain_id, &*self.cert_store).is_ok()
-        }
-        #[cfg(not(feature = "pq44-runtime"))]
-        {
-            consensus_sig::verify_core::<eezo_crypto::sig::ml_dsa::MlDsa2>(
-                msg,
-                &self.chain_id,
-                &*self.cert_store,
-            )
-            .is_ok()
-        }
-    }
-
-    fn enqueue(&mut self, _msg: SignedConsensusMsg) {
-        // Placeholder: implement actual enqueue logic
-    }
-
+    // Legacy HotStuff consensus message admission removed.
+    // DAG-BFT handles consensus messages differently (vertices, not proposals/votes).
+    
     #[cfg(all(feature = "pq44-runtime", feature = "mempool-batch-verify"))]
-    fn enqueue_all(&mut self, msgs: Vec<SignedConsensusMsg>) {
+    fn enqueue_all(&mut self, msgs: Vec<()>) {
         for msg in msgs {
             self.enqueue(msg);
         }

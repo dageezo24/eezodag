@@ -96,3 +96,23 @@ mod tests {
         assert!(sc.is_sane_for_height(100));
     }
 }
+
+/// Stub for build_qc_sidecar_v2 (legacy HotStuff function removed).
+/// This is a minimal stub to maintain checkpoint compatibility.
+/// DAG-BFT consensus handles sidecars differently.
+pub fn build_qc_sidecar_v2(
+    _provenance_height: u64,
+    _block_hash: &[u8; 32],
+    _suite_id: u8,
+    reason: ReanchorReason,
+) -> QcSidecarV2 {
+    // Stub implementation - returns empty sidecar
+    // Real implementation would sign with validator key
+    QcSidecarV2 {
+        anchor_suite: _suite_id,
+        anchor_sig: vec![],  // Empty signature
+        anchor_pub: vec![],  // Empty pubkey
+        anchor_height: _provenance_height,
+        reason,
+    }
+}

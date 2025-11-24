@@ -92,10 +92,7 @@ use std::net::SocketAddr;
 use tokio::net::TcpListener;
 use axum::serve;
 
-#[cfg(all(any(feature = "pq44-runtime", feature = "state-sync", feature="consensus-core-adapter"), feature = "legacy-hotstuff"))]
-mod consensus_runner;
-
-// A18: DAG consensus runner (not gated - replaces HotStuff)
+// A18: DAG consensus runner (replaces HotStuff)
 mod dag_runner;
 
 // T36.6: expose bridge metrics immediately at boot
@@ -134,12 +131,7 @@ fn build_bridge_router() -> axum::Router<AppState> {
 }
 
 
-// T36.2: core runner handle (SingleNode path) - LEGACY HOTSTUFF
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-use crate::consensus_runner::CoreRunnerHandle;
-// If you compile the adapter/testing path, make it mutually exclusive with pq44-runtime.
-#[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime"), feature = "legacy-hotstuff"))]
-use crate::consensus_runner::CoreRunnerHandle;
+// Legacy HotStuff runner removed - using DAG runner instead
 
 // T36.2: Vote/Qc types only when adapter/testing path is on (and pq44-runtime is off)
 #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
@@ -756,14 +748,6 @@ struct AppState {
     #[cfg(feature = "persistence")]
     db: std::sync::Arc<eezo_ledger::persistence::Persistence>,
 
-    // t36: consensus core runner handle (pq44 SingleNode path) - LEGACY HOTSTUFF
-    #[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-    core_runner: Option<Arc<CoreRunnerHandle>>,
-    // adapter/testing path (mutually exclusive with pq44-runtime)
-    #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime"), feature = "legacy-hotstuff"))]
-    core_runner: std::sync::Arc<CoreRunnerHandle>,
-    #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
-    last_qc: std::sync::Arc<tokio::sync::Mutex<Option<Qc>>>,
 	// A18: DAG consensus runner (replaces HotStuff)
     dag_runner: Option<Arc<dag_runner::DagRunnerHandle>>,
     dag_store: Arc<RwLock<consensus_dag::DagStore>>,
@@ -2489,83 +2473,6 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // T36.2/5: construct SingleNode and start the deterministic slot runner - LEGACY HOTSTUFF
-    // ── variant A: with persistence → pass DB handle so checkpoints use real roots
-    #[cfg(all(feature = "pq44-runtime", feature = "persistence", feature = "legacy-hotstuff"))]
-    let core_runner: Option<Arc<CoreRunnerHandle>> = {
-        // Build runtime cfg from env (with safe defaults)
-        let mut cfg = SingleNodeCfg {
-            chain_id, // already parsed earlier
-            block_byte_budget: env_usize("EEZO_MAX_BLOCK_BYTES", 1 << 20),
-            header_cache_cap: env_usize("EEZO_HEADER_CACHE_CAP", 10_000),
-            ..Default::default()
-        };
-        #[cfg(feature = "checkpoints")]
-        {
-            let v: u64 = env::var("EEZO_CHECKPOINT_INTERVAL")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(eezo_ledger::consensus::DEFAULT_CHECKPOINT_INTERVAL);
-            cfg.checkpoint_interval = v;
-        }
-
-        // Load (or create in dev) the node keys via wallet (ML-DSA-44)
-        let keydir = std::env::var("EEZO_KEYDIR")
-		    .map(std::path::PathBuf::from)
-			.unwrap_or_else(|_| {
-				let mut p = dirs::home_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
-				p.push(".eezo/keys");
-				p
-			});
-        let (pk, sk) = eezo_wallet::node_keys::load_or_create_mldsa44(&keydir, true)
-		    .map_err(|e| anyhow::anyhow!("wallet key load failed: {e}"))?;
-        let single: SingleNode = SingleNode::new(cfg, sk, pk);
-
-        // tick cadence & error behavior (env-tunable)
-        let tick_ms: u64 = env_u64("EEZO_CONSENSUS_TICK_MS", 200);
-        let rollback_on_error = true;
-
-        // NEW: pass the DB (Some(persistence.clone())) so T36.5 can read real roots/timestamp
-        let runner = CoreRunnerHandle::spawn(single, Some(persistence.clone()), tick_ms, rollback_on_error);
-        Some(runner)
-    };
-
-    // ── variant B: without persistence → keep the old call signature
-    #[cfg(all(feature = "pq44-runtime", not(feature = "persistence"), feature = "legacy-hotstuff"))]
-    let core_runner: Option<Arc<CoreRunnerHandle>> = {
-        // Build runtime cfg from env (with safe defaults)
-    let mut cfg = SingleNodeCfg {
-        chain_id, // already parsed earlier
-        block_byte_budget: env_usize("EEZO_MAX_BLOCK_BYTES", 1 << 20),
-        header_cache_cap: env_usize("EEZO_HEADER_CACHE_CAP", 10_000),
-        ..Default::default()
-    };
-    #[cfg(feature = "checkpoints")]
-        {
-            let v: u64 = env::var("EEZO_CHECKPOINT_INTERVAL")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(eezo_ledger::consensus::DEFAULT_CHECKPOINT_INTERVAL);
-            cfg.checkpoint_interval = v;
-        }
-
-        let keydir = std::env::var("EEZO_KEYDIR")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|_| {
-                let mut p = dirs::home_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
-                p.push(".eezo/keys");
-                p
-        
-            });
-        let (pk, sk) = eezo_wallet::node_keys::load_or_create_mldsa44(&keydir, true)
-            .map_err(|e| anyhow::anyhow!("wallet key load failed: {e}"))?;
-        let single: SingleNode = SingleNode::new(cfg, sk, pk);
-
-        let tick_ms = env_u64("EEZO_CONSENSUS_TICK_MS", 200);
-        let rollback_on_error = true;
-        let runner = CoreRunnerHandle::spawn(single, tick_ms, rollback_on_error);
-        Some(runner)
-    };
     // let hs: Arc<Mutex<eezo_ledger::HotStuff<StaticCertStore, consensus_runner::NodeLoopback>>> = {
     //     let certs = Arc::new(StaticCertStore::new());
     // consensus_runner::start_single_node_consensus(chain_id, certs)
@@ -2887,13 +2794,6 @@ async fn main() -> anyhow::Result<()> {
         treasury_addr: treasury_canonical.clone(),
         #[cfg(feature = "persistence")]
         db: persistence.clone(),
-        // t36: consensus core runner handle (started in T36.2) - LEGACY HOTSTUFF
-        #[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-        core_runner,
-        #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime"), feature = "legacy-hotstuff"))]
-        core_runner: core_runner.clone(), // Clashes in name if features overlap
-        #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
-        last_qc: last_qc.clone(),
 		// A18: DAG consensus runner
         dag_runner,
         dag_store: dag_store_arc.clone(),

@@ -1,12 +1,3 @@
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-pub mod consensus;
-
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-pub mod consensus_msg;
-
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-pub mod consensus_sig;
-
 #[cfg(feature = "pq44-runtime")]
 pub mod cert_store;
 
@@ -34,11 +25,7 @@ pub mod tx_sig;
 
 pub mod block;
 
-#[cfg(feature = "pq44-runtime")]
-pub mod consensus_api;
 
-#[cfg(feature = "pq44-runtime")]
-pub use consensus_api::{BlockExecutor, BlockProducer};
 
 pub use config::{BatchVerifyCfg, FeeCfg, SupplyCapCfg, VerifyConfig};
 
@@ -69,28 +56,7 @@ pub use block::{
     HeaderErr,
 };
 
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-pub use consensus::{
-    validate_consensus_batch, ConsensusError, ConsensusMsgCore, SignedConsensusMsg, SingleNode,
-    SingleNodeCfg, SlotSummary,
-};
 
-// Re-exports for T27 (HotStuff pipeline)
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-pub use consensus::{ConsensusCfg, ConsensusNetwork, HotStuff};
-
-// --- HotStuff consensus message types, aliased to avoid root name clash ---
-#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
-pub use crate::consensus_msg::{
-    ConsensusMsg as HsConsensusMsg,
-    Phase,
-    Proposal as HsProposal,
-    QuorumCert as HsQuorumCert, // <-- alias HS QC
-    SignedConsensusMsg as HsSignedConsensusMsg,
-    ValidatorId,
-    View,
-    Vote as HsVote,
-};
 
 #[cfg(feature = "metrics")]
 pub mod metrics;

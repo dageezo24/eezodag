@@ -4,8 +4,8 @@ use pqcrypto_mldsa::mldsa44::PublicKey;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
-// New: used only by the trait signature (ties to T27's ValidatorId = [u8;20])
-use crate::consensus_msg::ValidatorId;
+// ValidatorId type (was in consensus_msg)
+pub type ValidatorId = [u8; 20];
 
 /// The validated public key plus policy flags at a given height.
 #[derive(Clone, Debug)]

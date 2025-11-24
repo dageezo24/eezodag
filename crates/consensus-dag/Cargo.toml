@@ -34,3 +34,5 @@ lazy_static = { version = "1.4", optional = true }
 [features]
 default = []
 metrics = ["prometheus", "lazy_static"]
+checkpoints = []
+eth-ssz = []

@@ -7,8 +7,7 @@
 pub type QcHash = [u8; 32];
 
 use crate::rotation::RotationPolicy;
-use crate::qc_sidecar::{QcSidecarV2, ReanchorReason}; // T41.1/41.2: sidecar types (additive)
-use crate::consensus_sig::build_qc_sidecar_v2; // T41.3: deterministic sidecar builder
+use crate::qc_sidecar::{QcSidecarV2, ReanchorReason, build_qc_sidecar_v2}; // T41.1/41.2: sidecar types (additive)
 use eezo_crypto::suite::{CryptoSuite, SuiteError};
 use serde::{Deserialize, Serialize};
 use std::{
