@@ -1,0 +1,53 @@
+# Rust build artifacts
+/target
+/crates/*/target
+**/target
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+*.profraw
+*.profdata
+
+# Local data directories
+/data
+/data-sync
+/data2
+/proof
+/proof.prev.*
+
+# Certificates and keys (dev)
+*.key
+*.crt
+*.csr
+
+# Local config
+*.local
+*.env.local
+devnet.env.bak
+
+# Logs
+*.log
+node.log
+
+# Snapshots
+*.ssz
+snapshot.ssz
+
+# Test keystore
+keystore.json
+pubkey.bin
+
+# Misc
+batch.json
+prover_output_*.json

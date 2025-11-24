@@ -1,0 +1,32 @@
+[package]
+name = "consensus-dag"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Core deps
+blake3.workspace = true
+serde = { workspace = true }
+serde_json.workspace = true
+thiserror.workspace = true
+bytes.workspace = true
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Collections
+dashmap = "6"
+parking_lot = "0.12"
+
+# Logging
+log = "0.4"
+
+# Optional metrics
+prometheus = { version = "0.13", optional = true }
+lazy_static = { version = "1.4", optional = true }
+
+[features]
+default = []
+metrics = ["prometheus", "lazy_static"]

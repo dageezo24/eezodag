@@ -6,6 +6,7 @@ members = [
   "crates/net",
   "crates/ledger",
   "crates/node",     # node crate
+  "crates/consensus-dag", # DAG-BFT consensus
   "fuzz",            # fuzz targets
   "crates/eezo-kats",
   "crates/eezo-prover",
