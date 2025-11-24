@@ -38,6 +38,7 @@ pub mod builder;
 pub mod order;
 pub mod da_worker;
 pub mod metrics;
+pub mod executor_shim;
 
 // Re-export commonly used types
 pub use types::{
@@ -50,6 +51,7 @@ pub use gossip::{VertexAnn, PayloadReq, PayloadResp, ParentsReq, ParentsResp, Go
 pub use builder::PayloadBuilder;
 pub use order::OrderingEngine;
 pub use da_worker::{DAWorker, PayloadCache};
+pub use executor_shim::{DagExecutorShim, ExecutorShimError};
 
 /// Initialize the DAG consensus system
 pub fn initialize() -> (DagStore, OrderingEngine, DAWorker) {

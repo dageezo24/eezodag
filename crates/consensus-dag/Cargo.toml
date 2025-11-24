@@ -12,6 +12,7 @@ serde = { workspace = true }
 serde_json.workspace = true
 thiserror.workspace = true
 bytes.workspace = true
+bincode = "1.3"
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }
@@ -22,6 +23,9 @@ parking_lot = "0.12"
 
 # Logging
 log = "0.4"
+
+# Ledger types for executor shim (A17)
+eezo-ledger = { path = "../ledger" }
 
 # Optional metrics
 prometheus = { version = "0.13", optional = true }

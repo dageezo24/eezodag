@@ -1098,9 +1098,11 @@ dependencies = [
 name = "consensus-dag"
 version = "0.1.0"
 dependencies = [
+ "bincode",
  "blake3",
  "bytes",
  "dashmap 6.1.0",
+ "eezo-ledger",
  "lazy_static",
  "log",
  "parking_lot",

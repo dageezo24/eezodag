@@ -248,6 +248,21 @@ impl DAWorker {
         // TODO(A6): Implement actual network request
         None
     }
+    
+    /// Check if payload is available in cache (A17 requirement)
+    pub fn have_payload(&self, payload_id: &PayloadId) -> bool {
+        self.cache.has(payload_id)
+    }
+    
+    /// Get payload from cache (A17 requirement)
+    pub fn get_payload(&self, payload_id: &PayloadId) -> Option<Vec<u8>> {
+        self.cache.get(payload_id)
+    }
+    
+    /// Store a payload directly (for testing and A17)
+    pub fn store_payload(&self, payload_id: PayloadId, data: Vec<u8>) {
+        self.cache.put(payload_id, data);
+    }
 
     /// Wait for payload to become available (with timeout)
     pub async fn wait_for_payload(

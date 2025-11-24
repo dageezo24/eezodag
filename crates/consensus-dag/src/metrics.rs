@@ -77,6 +77,22 @@ lazy_static! {
         "Total equivocations detected (same author+round)",
         REGISTRY
     ).unwrap();
+    
+    /// Ordered bundles emitted (A17)
+    pub static ref DAG_ORDER_BUNDLES_TOTAL: IntCounter = register_int_counter_with_registry!(
+        "eezo_dag_order_bundles_total",
+        "Total ordered bundles processed by executor",
+        REGISTRY
+    ).unwrap();
+    
+    /// Executor apply time (A17)
+    pub static ref EXEC_APPLY_MS: Histogram = register_histogram_with_registry!(
+        HistogramOpts::new(
+            "eezo_exec_apply_ms",
+            "Executor apply time in milliseconds"
+        ),
+        REGISTRY
+    ).unwrap();
 }
 
 /// Helper function to increment vertex stored counter
@@ -89,6 +105,18 @@ pub fn dag_vertex_stored() {
 #[cfg(feature = "metrics")]
 pub fn dag_equivocation_detected() {
     DAG_EQUIVOCATIONS_TOTAL.inc();
+}
+
+/// Helper function to increment bundle ordered counter (A17)
+#[cfg(feature = "metrics")]
+pub fn dag_bundle_ordered() {
+    DAG_ORDER_BUNDLES_TOTAL.inc();
+}
+
+/// Helper function to observe executor apply time (A17)
+#[cfg(feature = "metrics")]
+pub fn exec_apply_observe(seconds: f64) {
+    EXEC_APPLY_MS.observe(seconds * 1000.0); // Convert to milliseconds
 }
 
 /// Register all metrics (call once at startup)
@@ -104,6 +132,8 @@ pub fn register_metrics() {
     lazy_static::initialize(&DA_REQUESTS_TOTAL);
     lazy_static::initialize(&DA_TIMEOUTS_TOTAL);
     lazy_static::initialize(&DAG_EQUIVOCATIONS_TOTAL);
+    lazy_static::initialize(&DAG_ORDER_BUNDLES_TOTAL);
+    lazy_static::initialize(&EXEC_APPLY_MS);
 }
 
 /// No-op stubs when metrics are disabled
@@ -112,6 +142,12 @@ pub fn dag_vertex_stored() {}
 
 #[cfg(not(feature = "metrics"))]
 pub fn dag_equivocation_detected() {}
+
+#[cfg(not(feature = "metrics"))]
+pub fn dag_bundle_ordered() {}
+
+#[cfg(not(feature = "metrics"))]
+pub fn exec_apply_observe(_seconds: f64) {}
 
 /// No-op stubs when metrics are disabled
 #[cfg(not(feature = "metrics"))]
