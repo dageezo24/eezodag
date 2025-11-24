@@ -1,1 +1,0 @@
-{"rustc":4826714390000139368,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[2161086476230812269,"build_script_build",false,11045150476735090625]],"local":[{"Precalculated":"3.7.5"}],"rustflags":["-C","target-cpu=native","-C","force-frame-pointers=yes"],"config":0,"compile_kind":0}

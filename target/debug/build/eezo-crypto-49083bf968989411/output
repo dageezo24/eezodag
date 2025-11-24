@@ -1,9 +1,0 @@
-cargo:rerun-if-changed=build.rs
-cargo:rerun-if-env-changed=EEZO_PQC_BACKEND
-cargo:rerun-if-env-changed=RUSTFLAGS
-cargo:rustc-cfg=eezo_mldsa
-cargo:rustc-cfg=eezo_mlkem
-cargo:rustc-env=EEZO_CRYPTO_VERSION=0.1.0
-cargo:rustc-env=EEZO_PQC_DEFAULT_SIG=ML-DSA-44
-cargo:rustc-env=EEZO_PQC_DEFAULT_KEM=ML-KEM-768
-cargo:rustc-cfg=allow_pqcrypto_internal_warnings
