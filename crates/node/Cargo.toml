@@ -23,6 +23,8 @@ eezo-ledger = { path = "../ledger", default-features = false }   # features forw
 eezo-net    = { path = "../net", default-features = false, features = ["mlkem", "kemtls-resume"] }
 eezo-wallet = { path = "../wallet", features = ["pq44-runtime"] }
 eezo-serde  = { path = "../serde" }
+# A18: DAG consensus integration
+consensus-dag = { path = "../consensus-dag" }
 
 # Core libs
 tokio = { version = "1.37", features = ["macros", "rt-multi-thread", "signal"] }

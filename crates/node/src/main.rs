@@ -95,6 +95,9 @@ use axum::serve;
 #[cfg(all(any(feature = "pq44-runtime", feature = "state-sync", feature="consensus-core-adapter"), feature = "legacy-hotstuff"))]
 mod consensus_runner;
 
+// A18: DAG consensus runner (not gated - replaces HotStuff)
+mod dag_runner;
+
 // T36.6: expose bridge metrics immediately at boot
 // metrics registrars used at boot
 #[cfg(feature = "metrics")]
@@ -187,6 +190,18 @@ async fn config_handler(State(state): State<AppState>) -> Json<RuntimeConfigView
 
 async fn health_handler() -> &'static str {
     "ok"
+}
+
+// A18: DAG status endpoint
+async fn dag_status_handler(State(state): State<AppState>) -> Json<dag_runner::DagStatus> {
+    let store = state.dag_store.read().await;
+    let current_round = *state.dag_current_round.read().await;
+    let status = dag_runner::DagStatus::from_components(
+        &*store,
+        current_round,
+        &*state.dag_da_worker,
+    );
+    Json(status)
 }
 
 async fn ready_handler(State(state): State<AppState>) -> (StatusCode, &'static str) {
@@ -749,6 +764,12 @@ struct AppState {
     core_runner: std::sync::Arc<CoreRunnerHandle>,
     #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
     last_qc: std::sync::Arc<tokio::sync::Mutex<Option<Qc>>>,
+	// A18: DAG consensus runner (replaces HotStuff)
+    dag_runner: Option<Arc<dag_runner::DagRunnerHandle>>,
+    dag_store: Arc<RwLock<consensus_dag::DagStore>>,
+    dag_ordering: Arc<consensus_dag::OrderingEngine>,
+    dag_da_worker: Arc<consensus_dag::DAWorker>,
+    dag_current_round: Arc<RwLock<consensus_dag::Round>>,
 	// Bridge Alpha
 	chain_id: [u8; 20],
 	bridge_admin_pubkey: Option<Vec<u8>>,
@@ -2816,6 +2837,35 @@ async fn main() -> anyhow::Result<()> {
     }));
     let receipts = Arc::new(RwLock::new(HashMap::<String, Receipt>::new()));
 
+    // A18: Initialize DAG consensus components
+    log::info!("Initializing DAG consensus system...");
+    let (dag_store, dag_ordering, dag_da_worker) = consensus_dag::initialize();
+    let dag_store_arc = Arc::new(RwLock::new(dag_store));
+    let dag_ordering_arc = Arc::new(dag_ordering);
+    let dag_da_worker_arc = Arc::new(dag_da_worker);
+    let dag_current_round = Arc::new(RwLock::new(consensus_dag::Round(0)));
+    
+    // Create executor shim
+    let dag_shim = consensus_dag::DagExecutorShim::new(
+        dag_store_arc.clone(),
+        dag_ordering_arc.clone(),
+        dag_da_worker_arc.clone(),
+        10, // 10 second payload timeout
+    );
+    
+    // Spawn DAG runner
+    let checkpoint_dir = Some(resolve_checkpoint_path(Some(&std::path::PathBuf::from(cfg.datadir.clone()))));
+    let dag_runner_handle = dag_runner::DagRunnerHandle::spawn(
+        100, // 100ms tick interval
+        dag_store_arc.clone(),
+        dag_ordering_arc.clone(),
+        dag_da_worker_arc.clone(),
+        dag_shim,
+        checkpoint_dir,
+    );
+    let dag_runner = Some(Arc::new(dag_runner_handle));
+    log::info!("✅ DAG consensus runner started");
+
     let state = AppState {
         runtime_config: runtime_config.clone(),
         ready_flag: ready_flag.clone(),
@@ -2844,6 +2894,12 @@ async fn main() -> anyhow::Result<()> {
         core_runner: core_runner.clone(), // Clashes in name if features overlap
         #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
         last_qc: last_qc.clone(),
+		// A18: DAG consensus runner
+        dag_runner,
+        dag_store: dag_store_arc.clone(),
+        dag_ordering: dag_ordering_arc.clone(),
+        dag_da_worker: dag_da_worker_arc.clone(),
+        dag_current_round: dag_current_round.clone(),
 		// Bridge Alpha
 		chain_id,
 		bridge_admin_pubkey,
@@ -3014,6 +3070,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/health", get(health_handler))
         .route("/healthz", get(health_handler))
         .route("/ready", get(ready_handler))
+        .route("/dag/status", get(dag_status_handler)) // A18: DAG status endpoint
         // ── T36.2: consensus endpoints (only when testing the adapter) ──
         .route(
             "/consensus/vote",
