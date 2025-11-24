@@ -23,6 +23,7 @@ checkpoints = ["eezo-ledger/checkpoints"]
 [dependencies]
 eezo-crypto = { path = "../crypto", default-features = false }
 eezo-ledger  = { path = "../ledger", default-features = false }
+consensus-dag = { path = "../consensus-dag", default-features = false }
 aead = "0.5"
 chacha20poly1305 = "0.10"
 hmac = "0.12"

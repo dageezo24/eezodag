@@ -1,5 +1,6 @@
 pub mod cert;
 pub mod consensus_wire;
+pub mod dag_wire;
 pub mod handshake;
 pub mod harness;
 pub mod hkdf_sha3;

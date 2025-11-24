@@ -193,6 +193,63 @@ pub fn kemtls_resume_fallback(reason: &str) {
     RESUME_FALLBACK_TOTAL.with_label_values(&[reason]).inc();
 }
 
+// ── DAG Consensus Metrics ───────────────────────────────────────────────────
+/// DAG vertices received from peers
+pub static EEZO_DAG_VERTICES_RX_TOTAL: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_dag_vertices_rx_total",
+        "Total DAG vertices received from peers"
+    )
+    .unwrap()
+});
+
+/// DA payload chunks received
+pub static EEZO_DA_CHUNKS_RX_TOTAL: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_da_chunks_rx_total",
+        "Total DA payload chunks received"
+    )
+    .unwrap()
+});
+
+/// DA payload requests sent
+pub static EEZO_DA_REQS_TOTAL: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_da_reqs_total",
+        "Total DA payload requests sent"
+    )
+    .unwrap()
+});
+
+/// DA request timeouts
+pub static EEZO_DA_TIMEOUTS_TOTAL: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_da_timeouts_total",
+        "Total DA payload request timeouts"
+    )
+    .unwrap()
+});
+
+#[inline]
+pub fn dag_vertex_rx_inc() {
+    EEZO_DAG_VERTICES_RX_TOTAL.inc();
+}
+
+#[inline]
+pub fn da_chunk_rx_inc() {
+    EEZO_DA_CHUNKS_RX_TOTAL.inc();
+}
+
+#[inline]
+pub fn da_req_inc() {
+    EEZO_DA_REQS_TOTAL.inc();
+}
+
+#[inline]
+pub fn da_timeout_inc() {
+    EEZO_DA_TIMEOUTS_TOTAL.inc();
+}
+
 /// Optional: force metric registration at startup (if you prefer explicit init)
 #[inline]
 pub fn register_net_metrics() {
@@ -205,6 +262,10 @@ pub fn register_net_metrics() {
     let _ = &*TKT_DECRYPT_FAIL_TOTAL;
     let _ = &*REPLAY_DROPPED_TOTAL;
     let _ = &*RESUME_TRUE_TOTAL;
-    // FIX 5: This line will now work correctly.
     let _ = &*RESUME_FALLBACK_TOTAL;
+    // DAG metrics
+    let _ = &*EEZO_DAG_VERTICES_RX_TOTAL;
+    let _ = &*EEZO_DA_CHUNKS_RX_TOTAL;
+    let _ = &*EEZO_DA_REQS_TOTAL;
+    let _ = &*EEZO_DA_TIMEOUTS_TOTAL;
 }
