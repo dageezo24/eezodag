@@ -86,7 +86,7 @@ pub enum RejectReason {
     InsufficientFunds { have: u128, need: u128 },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct MempoolEntry {
     tx: SignedTx,
     size_bytes: usize, // set at admit time from encoder (120 today)
@@ -366,6 +366,92 @@ impl Mempool {
             .flat_map(|q| q.pending.values())
             .map(|entry| entry.size_bytes)
             .sum()
+    }
+
+    /// Non-destructive peek at transactions up to target_bytes.
+    /// 
+    /// **A16 Requirement**: This method must NOT modify the mempool state.
+    /// It returns a copy of transactions that would be selected for a block,
+    /// using the same fee-ordered selection logic as drain_for_block.
+    ///
+    /// This allows the DAG builder to create payload digests without
+    /// removing transactions from the mempool. The actual draining happens
+    /// later during execution.
+    ///
+    /// Returns: Vec of SignedTx clones, ordered by (fee desc, nonce asc)
+    pub fn peek_by_bytes(&self, max_bytes: usize) -> Vec<SignedTx> {
+        let mut used = HEADER_BUDGET_BYTES;
+        let mut result = Vec::new();
+        let mut remaining_senders: Vec<(Address, BTreeMap<u64, MempoolEntry>)> = self
+            .per_sender
+            .iter()
+            .map(|(addr, q)| (addr.clone(), q.pending.clone()))
+            .collect();
+
+        loop {
+            // Collect the current "ready" candidate (lowest nonce) for each sender
+            let mut candidates: Vec<(usize, Address, u64, usize, SignedTx)> = remaining_senders
+                .iter()
+                .enumerate()
+                .filter_map(|(idx, (sender, pending))| {
+                    pending.iter().next().map(|(nonce, entry)| {
+                        (
+                            idx,
+                            sender.clone(),
+                            *nonce,
+                            entry.size_bytes,
+                            entry.tx.clone(),
+                        )
+                    })
+                })
+                .collect();
+
+            if candidates.is_empty() {
+                break;
+            }
+
+            // Sort by fee desc, then nonce asc
+            candidates.sort_by(|a, b| {
+                let fee_a = a.4.core.fee;
+                let fee_b = b.4.core.fee;
+                fee_b.cmp(&fee_a).then_with(|| a.2.cmp(&b.2))
+            });
+
+            // Pick the best candidate that still fits
+            let mut picked: Option<(usize, Address, u64, usize, SignedTx)> = None;
+            for candidate in candidates.into_iter() {
+                let cost = candidate.3;
+                if used + cost <= max_bytes {
+                    picked = Some(candidate);
+                    break;
+                }
+            }
+
+            let Some((sender_idx, _sender, nonce, cost, tx)) = picked else {
+                break;
+            };
+
+            // Add to result
+            result.push(tx);
+            used += cost;
+
+            // Remove the picked tx from our working copy
+            if let Some((_addr, pending)) = remaining_senders.get_mut(sender_idx) {
+                pending.remove(&nonce);
+            }
+
+            // Clean up empty sender queues from working copy
+            remaining_senders.retain(|(_addr, pending)| !pending.is_empty());
+        }
+
+        log::debug!(
+            "mempool: peek_by_bytes({}) → {} txs ({} bytes) [non-destructive]",
+            max_bytes,
+            result.len(),
+            used - HEADER_BUDGET_BYTES
+        );
+
+        result
     }
 }
 
