@@ -51,10 +51,14 @@ impl ExecOutcome {
     }
 }
 
-/// The abstract executor interface.
+/// The abstract executor interface (simplified for DAG migration).
 /// Legacy HotStuff executor has been removed.
-/// Use DAG runner with DagExecutorShim for block execution.
+/// This interface is retained for parallel executor compatibility.
+/// Primary execution path: DAG runner → DagExecutorShim
 pub trait Executor: Send + Sync {
-    // Stub - legacy executor interface removed
-    // Use consensus-dag DagExecutorShim instead
+    // Stub - not actively used (DAG shim bypasses this)
+    fn execute_block(
+        &self,
+        input: ExecInput,
+    ) -> ExecOutcome;
 }

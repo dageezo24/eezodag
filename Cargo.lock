@@ -1629,6 +1629,7 @@ dependencies = [
  "anyhow",
  "axum",
  "base64 0.21.7",
+ "bincode",
  "blake3",
  "bytes",
  "chacha20poly1305",

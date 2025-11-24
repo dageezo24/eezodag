@@ -13,7 +13,7 @@
 use std::collections::HashSet;
 use std::env;
 use std::sync::Arc;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use rayon::prelude::*;
 use smallvec::SmallVec;
@@ -306,9 +306,25 @@ impl ParallelExecutor {
     }
 }
 
-// A21-A22: ParallelExecutor still implements legacy Executor trait (will be removed in Block-STM migration)
+// A21-A22: ParallelExecutor stub (legacy executor, primary path is DAG shim)
 impl Executor for ParallelExecutor {
     fn execute_block(
+        &self,
+        input: ExecInput,
+    ) -> ExecOutcome {
+        // Stub: return error (not actively used, DAG shim is primary path)
+        ExecOutcome::new(
+            Err("Legacy executor disabled - use DAG shim".to_string()),
+            Duration::from_secs(0),
+            0,
+        )
+    }
+}
+
+// A21-A22: Old parallel executor implementation removed (legacy code below commented out)
+/*
+impl Executor for ParallelExecutor {
+    fn execute_block_OLD(
         &self,
         node: &mut SingleNode,
         input: ExecInput,
@@ -539,3 +555,4 @@ impl Executor for ParallelExecutor {
         ExecOutcome::new(block, elapsed, tx_count)
     }
 }
+*/

@@ -62,9 +62,8 @@ impl DagRunnerHandle {
                 }
 
                 // Try to order next round
-                let store_guard = store.read().await;
-                if let Some(bundle) = ordering.try_order_round(&*store_guard, current_round) {
-                    drop(store_guard); // Release lock before async work
+                // A21-A22: No lock needed - DagStore uses internal DashMap
+                if let Some(bundle) = ordering.try_order_round(&store, current_round) {
 
                     log::debug!(
                         "DagRunner: ordered round {} with {} vertices, {} txs",

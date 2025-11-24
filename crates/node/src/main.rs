@@ -750,8 +750,9 @@ struct AppState {
     db: std::sync::Arc<eezo_ledger::persistence::Persistence>,
 
 	// A18: DAG consensus runner (replaces HotStuff)
+    // A21-A22: DagStore thread-safe internally
     dag_runner: Option<Arc<dag_runner::DagRunnerHandle>>,
-    dag_store: Arc<RwLock<consensus_dag::DagStore>>,
+    dag_store: Arc<consensus_dag::DagStore>,
     dag_ordering: Arc<consensus_dag::OrderingEngine>,
     dag_da_worker: Arc<consensus_dag::DAWorker>,
     dag_current_round: Arc<RwLock<consensus_dag::Round>>,
@@ -1009,7 +1010,7 @@ async fn post_tx(
         {
             // A21-A22: Use SharedMempool API which handles locking internally
             let ip = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
-            let tx_hash = eezo_ledger::tx_hash(&stx);
+            let tx_hash = blake3::hash(&bincode::serialize(&stx).unwrap_or_default()).into();
             let tx_bytes = bincode::serialize(&stx).unwrap_or_default();
             let _ = state.mempool.submit(ip, tx_hash, tx_bytes).await;
                 
@@ -1175,7 +1176,7 @@ async fn post_tx_batch(
             // A21-A22: Use SharedMempool API which handles locking internally
             let ip = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
             for stx in parsed {
-                let tx_hash = eezo_ledger::tx_hash(&stx);
+                let tx_hash = blake3::hash(&bincode::serialize(&stx).unwrap_or_default()).into();
                 let tx_bytes = bincode::serialize(&stx).unwrap_or_default();
                 // ignore per-tx error here; inclusion/rejection is decided downstream
                 let _ = state.mempool.submit(ip, tx_hash, tx_bytes).await;
@@ -2743,9 +2744,10 @@ async fn main() -> anyhow::Result<()> {
     let receipts = Arc::new(RwLock::new(HashMap::<String, Receipt>::new()));
 
     // A18: Initialize DAG consensus components
+    // A21-A22: DagStore uses internal DashMap, no external RwLock needed
     log::info!("Initializing DAG consensus system...");
     let (dag_store, dag_ordering, dag_da_worker) = consensus_dag::initialize();
-    let dag_store_arc = Arc::new(RwLock::new(dag_store));
+    let dag_store_arc = Arc::new(dag_store);  // Thread-safe internally
     let dag_ordering_arc = Arc::new(dag_ordering);
     let dag_da_worker_arc = Arc::new(dag_da_worker);
     let dag_current_round = Arc::new(RwLock::new(consensus_dag::Round(0)));

@@ -47,7 +47,7 @@ pub struct DagExecutorShim {
 }
 
 impl DagExecutorShim {
-    /// Create new executor shim
+    /// Create new executor shim (A21-A22: simplified - height starts at 0)
     pub fn new(
         store: Arc<DagStore>,
         ordering: Arc<OrderingEngine>,
