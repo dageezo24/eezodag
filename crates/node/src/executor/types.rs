@@ -10,6 +10,8 @@
 use std::time::Duration;
 
 use eezo_ledger::{Block, ConsensusError, SignedTx};
+
+#[cfg(feature = "legacy-hotstuff")]
 use eezo_ledger::consensus_api::SlotOutcome;
 
 // =======================================================================
@@ -59,9 +61,19 @@ pub trait Executor: Send + Sync {
     /// Execute a block consisting of the provided tx batch.
     ///
     /// `node` provides state access (accounts, supply, etc.).
+    #[cfg(feature = "legacy-hotstuff")]
     fn execute_block(
         &self,
         node: &mut eezo_ledger::SingleNode,
+        input: ExecInput,
+    ) -> ExecOutcome;
+    
+    /// Execute a block with generic state access (DAG-BFT mode).
+    /// TODO: Define proper state interface for DAG consensus
+    #[cfg(not(feature = "legacy-hotstuff"))]
+    fn execute_block(
+        &self,
+        node: &mut eezo_ledger::SingleNode, // Temporary - will be replaced with DAG state
         input: ExecInput,
     ) -> ExecOutcome;
 }

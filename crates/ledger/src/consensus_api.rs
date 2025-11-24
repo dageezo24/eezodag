@@ -2,7 +2,10 @@
 
 #[cfg(feature = "metrics")]
 use crate::metrics::{observe_commit_latency_ms, set_highest_qc_height};
-use crate::{consensus::SingleNode, ConsensusError};
+use crate::ConsensusError;
+
+#[cfg(feature = "legacy-hotstuff")]
+use crate::consensus::SingleNode;
 
 // LIGHT exports with just `checkpoints`
 #[cfg(feature = "checkpoints")]
@@ -37,6 +40,7 @@ pub trait BlockExecutor {
 }
 
 // Default impls for SingleNode by delegating to your existing methods
+#[cfg(feature = "legacy-hotstuff")]
 impl BlockProducer for SingleNode {
     fn propose_block(&mut self) -> Result<crate::block::Block, ConsensusError> {
         let (blk, _sum) = self.propose_block()?;
@@ -44,6 +48,7 @@ impl BlockProducer for SingleNode {
     }
 }
 
+#[cfg(feature = "legacy-hotstuff")]
 impl BlockExecutor for SingleNode {
     fn preflight_and_apply(&mut self, blk: &crate::block::Block) -> Result<(), ConsensusError> {
         self.validate_and_apply(blk)
@@ -51,6 +56,7 @@ impl BlockExecutor for SingleNode {
 }
 
 /// Public wrapper to run a single slot; simply calls the node's method.
+#[cfg(feature = "legacy-hotstuff")]
 pub fn run_one_slot(
     node: &mut SingleNode,
     rollback_on_error: bool,

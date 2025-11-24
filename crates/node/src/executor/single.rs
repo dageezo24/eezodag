@@ -4,10 +4,17 @@
 //! Still delegates to `eezo_ledger::consensus_api::run_one_slot` and maps the
 //! result into the new T54 `ExecOutcome` shape. This keeps the code buildable
 //! before we introduce `parallel.rs` (step 4).
+//!
+//! NOTE: Uses legacy HotStuff code path when legacy-hotstuff feature is enabled.
 
 use std::time::Instant;
 
-use eezo_ledger::{Block, SingleNode, ConsensusError};
+use eezo_ledger::{Block, ConsensusError};
+
+#[cfg(feature = "legacy-hotstuff")]
+use eezo_ledger::SingleNode;
+
+#[cfg(feature = "legacy-hotstuff")]
 use eezo_ledger::consensus_api::{run_one_slot, SlotOutcome};
 
 // Add gated import for the new executor metrics (T52.1)
@@ -35,10 +42,11 @@ impl Default for SingleExecutor {
     }
 }
 
+#[cfg(feature = "legacy-hotstuff")]
 impl Executor for SingleExecutor {
     fn execute_block(
         &self,
-        node: &mut SingleNode,
+        node: &mut eezo_ledger::SingleNode,
         input: ExecInput,
     ) -> ExecOutcome {
         let start = Instant::now();

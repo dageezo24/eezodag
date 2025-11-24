@@ -1,3 +1,14 @@
+// crates/ledger/src/consensus.rs
+//
+// LEGACY HOTSTUFF CONSENSUS
+// This entire file is wrapped behind the `legacy-hotstuff` feature flag.
+// The DAG-BFT consensus implementation is separate and does not use these types.
+//
+// To enable legacy HotStuff: cargo build --features legacy-hotstuff
+// Default (DAG-BFT): cargo build
+
+#[cfg(feature = "legacy-hotstuff")]
+mod legacy_hotstuff {
 use crate::{
     accounts::Accounts,
     block::{
@@ -1272,3 +1283,7 @@ impl<C: CertLookupT4, N: ConsensusNetwork> HotStuff<C, N> {
         }
     }
 }
+} // end mod legacy_hotstuff
+
+#[cfg(feature = "legacy-hotstuff")]
+pub use legacy_hotstuff::*;

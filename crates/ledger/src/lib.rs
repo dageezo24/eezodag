@@ -1,10 +1,10 @@
-#[cfg(feature = "pq44-runtime")]
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 pub mod consensus;
 
-#[cfg(feature = "pq44-runtime")]
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 pub mod consensus_msg;
 
-#[cfg(feature = "pq44-runtime")]
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 pub mod consensus_sig;
 
 #[cfg(feature = "pq44-runtime")]
@@ -69,18 +69,18 @@ pub use block::{
     HeaderErr,
 };
 
-#[cfg(feature = "pq44-runtime")]
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 pub use consensus::{
     validate_consensus_batch, ConsensusError, ConsensusMsgCore, SignedConsensusMsg, SingleNode,
     SingleNodeCfg, SlotSummary,
 };
 
 // Re-exports for T27 (HotStuff pipeline)
-#[cfg(feature = "pq44-runtime")]
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 pub use consensus::{ConsensusCfg, ConsensusNetwork, HotStuff};
 
 // --- HotStuff consensus message types, aliased to avoid root name clash ---
-#[cfg(feature = "pq44-runtime")]
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 pub use crate::consensus_msg::{
     ConsensusMsg as HsConsensusMsg,
     Phase,

@@ -92,7 +92,7 @@ use std::net::SocketAddr;
 use tokio::net::TcpListener;
 use axum::serve;
 
-#[cfg(any(feature = "pq44-runtime", feature = "state-sync", feature="consensus-core-adapter"))]
+#[cfg(all(any(feature = "pq44-runtime", feature = "state-sync", feature="consensus-core-adapter"), feature = "legacy-hotstuff"))]
 mod consensus_runner;
 
 // T36.6: expose bridge metrics immediately at boot
@@ -131,11 +131,11 @@ fn build_bridge_router() -> axum::Router<AppState> {
 }
 
 
-// T36.2: core runner handle (SingleNode path)
-#[cfg(feature = "pq44-runtime")]
+// T36.2: core runner handle (SingleNode path) - LEGACY HOTSTUFF
+#[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
 use crate::consensus_runner::CoreRunnerHandle;
 // If you compile the adapter/testing path, make it mutually exclusive with pq44-runtime.
-#[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
+#[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime"), feature = "legacy-hotstuff"))]
 use crate::consensus_runner::CoreRunnerHandle;
 
 // T36.2: Vote/Qc types only when adapter/testing path is on (and pq44-runtime is off)
@@ -741,11 +741,11 @@ struct AppState {
     #[cfg(feature = "persistence")]
     db: std::sync::Arc<eezo_ledger::persistence::Persistence>,
 
-    // t36: consensus core runner handle (pq44 SingleNode path)
-    #[cfg(feature = "pq44-runtime")]
+    // t36: consensus core runner handle (pq44 SingleNode path) - LEGACY HOTSTUFF
+    #[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
     core_runner: Option<Arc<CoreRunnerHandle>>,
     // adapter/testing path (mutually exclusive with pq44-runtime)
-    #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
+    #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime"), feature = "legacy-hotstuff"))]
     core_runner: std::sync::Arc<CoreRunnerHandle>,
     #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
     last_qc: std::sync::Arc<tokio::sync::Mutex<Option<Qc>>>,
@@ -2468,9 +2468,9 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // T36.2/5: construct SingleNode and start the deterministic slot runner
+    // T36.2/5: construct SingleNode and start the deterministic slot runner - LEGACY HOTSTUFF
     // ── variant A: with persistence → pass DB handle so checkpoints use real roots
-    #[cfg(all(feature = "pq44-runtime", feature = "persistence"))]
+    #[cfg(all(feature = "pq44-runtime", feature = "persistence", feature = "legacy-hotstuff"))]
     let core_runner: Option<Arc<CoreRunnerHandle>> = {
         // Build runtime cfg from env (with safe defaults)
         let mut cfg = SingleNodeCfg {
@@ -2510,7 +2510,7 @@ async fn main() -> anyhow::Result<()> {
     };
 
     // ── variant B: without persistence → keep the old call signature
-    #[cfg(all(feature = "pq44-runtime", not(feature = "persistence")))]
+    #[cfg(all(feature = "pq44-runtime", not(feature = "persistence"), feature = "legacy-hotstuff"))]
     let core_runner: Option<Arc<CoreRunnerHandle>> = {
         // Build runtime cfg from env (with safe defaults)
     let mut cfg = SingleNodeCfg {
@@ -2837,10 +2837,10 @@ async fn main() -> anyhow::Result<()> {
         treasury_addr: treasury_canonical.clone(),
         #[cfg(feature = "persistence")]
         db: persistence.clone(),
-        // t36: consensus core runner handle (started in T36.2)
-        #[cfg(feature = "pq44-runtime")]
+        // t36: consensus core runner handle (started in T36.2) - LEGACY HOTSTUFF
+        #[cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
         core_runner,
-        #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
+        #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime"), feature = "legacy-hotstuff"))]
         core_runner: core_runner.clone(), // Clashes in name if features overlap
         #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
         last_qc: last_qc.clone(),

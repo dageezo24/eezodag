@@ -7,7 +7,11 @@ publish.workspace = true
 
 [features]
 # Keep minimal defaults; opt-in per build/test.
-default = ["pq44-runtime", "checkpoints"]
+# legacy-hotstuff: Enables legacy HotStuff consensus (transitional)
+default = ["pq44-runtime", "checkpoints", "legacy-hotstuff"]
+
+# Legacy HotStuff consensus (will be removed after DAG-BFT migration)
+legacy-hotstuff = []
 
 # Public features used in code and/or tests
 skip-sig-verify = ["eezo-crypto/skip-sig-verify"]

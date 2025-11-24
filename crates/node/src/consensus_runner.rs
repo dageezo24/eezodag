@@ -1,5 +1,9 @@
 // crates/node/src/consensus_runner.rs
-#![cfg(feature = "pq44-runtime")]
+#![cfg(all(feature = "pq44-runtime", feature = "legacy-hotstuff"))]
+
+// LEGACY HOTSTUFF CONSENSUS RUNNER
+// This file is gated behind the `legacy-hotstuff` feature flag.
+// For DAG-BFT consensus, see dag_runner.rs instead.
 
 // minimal, deterministic adapter that periodically runs one consensus slot
 // t36.4: restore checkpoint emission on commit
