@@ -1,0 +1,106 @@
+2025/09/16-20:10:37.761342 54531 RocksDB version: 8.1.1
+2025/09/16-20:10:37.761420 54531 Compile date 2023-04-06 16:38:52
+2025/09/16-20:10:37.761423 54531 DB SUMMARY
+2025/09/16-20:10:37.761425 54531 DB Session ID:  DVT38MLWIOVE8KERJZC6
+2025/09/16-20:10:37.761453 54531 CURRENT file:  CURRENT
+2025/09/16-20:10:37.761455 54531 IDENTITY file:  IDENTITY
+2025/09/16-20:10:37.761460 54531 MANIFEST file:  MANIFEST-000005 size: 339 Bytes
+2025/09/16-20:10:37.761463 54531 SST files in /home/saeed/Block/eezo/crates/node/target/testdata/metrics_env_over_file_18101 dir, Total Num: 0, files: 
+2025/09/16-20:10:37.761466 54531 Write Ahead Log file in /home/saeed/Block/eezo/crates/node/target/testdata/metrics_env_over_file_18101: 000004.log size: 510 ; 
+2025/09/16-20:10:37.761469 54531                         Options.error_if_exists: 0
+2025/09/16-20:10:37.761470 54531                       Options.create_if_missing: 1
+2025/09/16-20:10:37.761472 54531                         Options.paranoid_checks: 1
+2025/09/16-20:10:37.761473 54531             Options.flush_verify_memtable_count: 1
+2025/09/16-20:10:37.761474 54531                               Options.track_and_verify_wals_in_manifest: 0
+2025/09/16-20:10:37.761476 54531        Options.verify_sst_unique_id_in_manifest: 1
+2025/09/16-20:10:37.761477 54531                                     Options.env: 0x55cc2d03ae20
+2025/09/16-20:10:37.761479 54531                                      Options.fs: PosixFileSystem
+2025/09/16-20:10:37.761480 54531                                Options.info_log: 0x55cc56a8e090
+2025/09/16-20:10:37.761481 54531                Options.max_file_opening_threads: 16
+2025/09/16-20:10:37.761483 54531                              Options.statistics: (nil)
+2025/09/16-20:10:37.761484 54531                               Options.use_fsync: 0
+2025/09/16-20:10:37.761486 54531                       Options.max_log_file_size: 0
+2025/09/16-20:10:37.761487 54531                  Options.max_manifest_file_size: 1073741824
+2025/09/16-20:10:37.761488 54531                   Options.log_file_time_to_roll: 0
+2025/09/16-20:10:37.761490 54531                       Options.keep_log_file_num: 1000
+2025/09/16-20:10:37.761491 54531                    Options.recycle_log_file_num: 0
+2025/09/16-20:10:37.761492 54531                         Options.allow_fallocate: 1
+2025/09/16-20:10:37.761494 54531                        Options.allow_mmap_reads: 0
+2025/09/16-20:10:37.761495 54531                       Options.allow_mmap_writes: 0
+2025/09/16-20:10:37.761496 54531                        Options.use_direct_reads: 0
+2025/09/16-20:10:37.761498 54531                        Options.use_direct_io_for_flush_and_compaction: 0
+2025/09/16-20:10:37.761499 54531          Options.create_missing_column_families: 1
+2025/09/16-20:10:37.761500 54531                              Options.db_log_dir: 
+2025/09/16-20:10:37.761502 54531                                 Options.wal_dir: 
+2025/09/16-20:10:37.761503 54531                Options.table_cache_numshardbits: 6
+2025/09/16-20:10:37.761504 54531                         Options.WAL_ttl_seconds: 0
+2025/09/16-20:10:37.761506 54531                       Options.WAL_size_limit_MB: 0
+2025/09/16-20:10:37.761507 54531                        Options.max_write_batch_group_size_bytes: 1048576
+2025/09/16-20:10:37.761508 54531             Options.manifest_preallocation_size: 4194304
+2025/09/16-20:10:37.761510 54531                     Options.is_fd_close_on_exec: 1
+2025/09/16-20:10:37.761511 54531                   Options.advise_random_on_open: 1
+2025/09/16-20:10:37.761512 54531                    Options.db_write_buffer_size: 0
+2025/09/16-20:10:37.761514 54531                    Options.write_buffer_manager: 0x55cc56a74990
+2025/09/16-20:10:37.761515 54531         Options.access_hint_on_compaction_start: 1
+2025/09/16-20:10:37.761516 54531           Options.random_access_max_buffer_size: 1048576
+2025/09/16-20:10:37.761518 54531                      Options.use_adaptive_mutex: 0
+2025/09/16-20:10:37.761519 54531                            Options.rate_limiter: (nil)
+2025/09/16-20:10:37.761522 54531     Options.sst_file_manager.rate_bytes_per_sec: 0
+2025/09/16-20:10:37.761524 54531                       Options.wal_recovery_mode: 2
+2025/09/16-20:10:37.761525 54531                  Options.enable_thread_tracking: 0
+2025/09/16-20:10:37.761527 54531                  Options.enable_pipelined_write: 0
+2025/09/16-20:10:37.761528 54531                  Options.unordered_write: 0
+2025/09/16-20:10:37.761529 54531         Options.allow_concurrent_memtable_write: 1
+2025/09/16-20:10:37.761531 54531      Options.enable_write_thread_adaptive_yield: 1
+2025/09/16-20:10:37.761532 54531             Options.write_thread_max_yield_usec: 100
+2025/09/16-20:10:37.761533 54531            Options.write_thread_slow_yield_usec: 3
+2025/09/16-20:10:37.761535 54531                               Options.row_cache: None
+2025/09/16-20:10:37.761536 54531                              Options.wal_filter: None
+2025/09/16-20:10:37.761538 54531             Options.avoid_flush_during_recovery: 0
+2025/09/16-20:10:37.761539 54531             Options.allow_ingest_behind: 0
+2025/09/16-20:10:37.761540 54531             Options.two_write_queues: 0
+2025/09/16-20:10:37.761541 54531             Options.manual_wal_flush: 0
+2025/09/16-20:10:37.761543 54531             Options.wal_compression: 0
+2025/09/16-20:10:37.761544 54531             Options.atomic_flush: 0
+2025/09/16-20:10:37.761545 54531             Options.avoid_unnecessary_blocking_io: 0
+2025/09/16-20:10:37.761547 54531                 Options.persist_stats_to_disk: 0
+2025/09/16-20:10:37.761548 54531                 Options.write_dbid_to_manifest: 0
+2025/09/16-20:10:37.761549 54531                 Options.log_readahead_size: 0
+2025/09/16-20:10:37.761551 54531                 Options.file_checksum_gen_factory: Unknown
+2025/09/16-20:10:37.761552 54531                 Options.best_efforts_recovery: 0
+2025/09/16-20:10:37.761554 54531                Options.max_bgerror_resume_count: 2147483647
+2025/09/16-20:10:37.761555 54531            Options.bgerror_resume_retry_interval: 1000000
+2025/09/16-20:10:37.761556 54531             Options.allow_data_in_errors: 0
+2025/09/16-20:10:37.761558 54531             Options.db_host_id: __hostname__
+2025/09/16-20:10:37.761559 54531             Options.enforce_single_del_contracts: true
+2025/09/16-20:10:37.761561 54531             Options.max_background_jobs: 2
+2025/09/16-20:10:37.761562 54531             Options.max_background_compactions: -1
+2025/09/16-20:10:37.761563 54531             Options.max_subcompactions: 1
+2025/09/16-20:10:37.761565 54531             Options.avoid_flush_during_shutdown: 0
+2025/09/16-20:10:37.761566 54531           Options.writable_file_max_buffer_size: 1048576
+2025/09/16-20:10:37.761567 54531             Options.delayed_write_rate : 16777216
+2025/09/16-20:10:37.761569 54531             Options.max_total_wal_size: 0
+2025/09/16-20:10:37.761570 54531             Options.delete_obsolete_files_period_micros: 21600000000
+2025/09/16-20:10:37.761571 54531                   Options.stats_dump_period_sec: 600
+2025/09/16-20:10:37.761573 54531                 Options.stats_persist_period_sec: 600
+2025/09/16-20:10:37.761574 54531                 Options.stats_history_buffer_size: 1048576
+2025/09/16-20:10:37.761575 54531                          Options.max_open_files: -1
+2025/09/16-20:10:37.761577 54531                          Options.bytes_per_sync: 0
+2025/09/16-20:10:37.761578 54531                      Options.wal_bytes_per_sync: 0
+2025/09/16-20:10:37.761579 54531                   Options.strict_bytes_per_sync: 0
+2025/09/16-20:10:37.761581 54531       Options.compaction_readahead_size: 0
+2025/09/16-20:10:37.761582 54531                  Options.max_background_flushes: -1
+2025/09/16-20:10:37.761583 54531 Compression algorithms supported:
+2025/09/16-20:10:37.761586 54531 	kZSTD supported: 0
+2025/09/16-20:10:37.761588 54531 	kXpressCompression supported: 0
+2025/09/16-20:10:37.761590 54531 	kBZip2Compression supported: 0
+2025/09/16-20:10:37.761592 54531 	kZSTDNotFinalCompression supported: 0
+2025/09/16-20:10:37.761593 54531 	kLZ4Compression supported: 1
+2025/09/16-20:10:37.761595 54531 	kZlibCompression supported: 0
+2025/09/16-20:10:37.761597 54531 	kLZ4HCCompression supported: 1
+2025/09/16-20:10:37.761599 54531 	kSnappyCompression supported: 0
+2025/09/16-20:10:37.761603 54531 Fast CRC32 supported: Supported on x86
+2025/09/16-20:10:37.761605 54531 DMutex implementation: pthread_mutex_t
+2025/09/16-20:10:37.761652 54531 [WARN] [db/db_impl/db_impl_open.cc:2074] DB::Open() failed: IO error: While lock file: /home/saeed/Block/eezo/crates/node/target/testdata/metrics_env_over_file_18101/LOCK: Resource temporarily unavailable
+2025/09/16-20:10:37.761671 54531 [db/db_impl/db_impl.cc:489] Shutdown: canceling all background work
+2025/09/16-20:10:37.761740 54531 [db/db_impl/db_impl.cc:692] Shutdown complete

@@ -1,0 +1,9 @@
+{
+  "height": 1984,
+  "header_hash": "0x31f8902eff1a90689fd646b47690a50e2ac03efc46ca0e26ce3c6e1355f3f3cc",
+  "state_root_v2": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "tx_root_v2": "0xec2bd03bf86b935fa34d71ad7ebb049f1f10f87d343e521511d8f9e6625620cd",
+  "timestamp": 1761221590,
+  "finality_depth": 2,
+  "suite_id": 1
+}

@@ -1,0 +1,33 @@
+[0m[0m[1m[32m    Fetching[0m advisory database from `https://github.com/RustSec/advisory-db.git`
+[0m[0m[1m[32m      Loaded[0m 802 security advisories (from /home/saeed/.cargo/advisory-db)
+[0m[0m[1m[32m    Updating[0m crates.io index
+[0m[0m[1m[32m    Scanning[0m Cargo.lock for vulnerabilities (90 crate dependencies)
+[0m[0m[1m[31mCrate:    [0m pqcrypto-dilithium
+[0m[0m[1m[31mVersion:  [0m 0.3.3
+[0m[0m[1m[31mWarning:  [0m unmaintained
+[0m[0m[1m[31mTitle:    [0m Replaced by `pqcrypto-mldsa`
+[0m[0m[1m[31mDate:     [0m 2024-10-24
+[0m[0m[1m[31mID:       [0m RUSTSEC-2024-0380
+[0m[0m[1m[31mURL:      [0m https://rustsec.org/advisories/RUSTSEC-2024-0380
+[0m[0m[1m[31mDependency tree:
+[0mpqcrypto-dilithium 0.3.3
+└── eezo-crypto 0.1.0
+    ├── eezo-wallet 0.1.0
+    ├── eezo-net 0.1.0
+    └── eezo-ledger 0.1.0
+
+[0m[0m[1m[31mCrate:    [0m pqcrypto-kyber
+[0m[0m[1m[31mVersion:  [0m 0.8.1
+[0m[0m[1m[31mWarning:  [0m unmaintained
+[0m[0m[1m[31mTitle:    [0m Replaced by `pqcrypto-mlkem`
+[0m[0m[1m[31mDate:     [0m 2024-10-24
+[0m[0m[1m[31mID:       [0m RUSTSEC-2024-0381
+[0m[0m[1m[31mURL:      [0m https://rustsec.org/advisories/RUSTSEC-2024-0381
+[0m[0m[1m[31mDependency tree:
+[0mpqcrypto-kyber 0.8.1
+└── eezo-crypto 0.1.0
+    ├── eezo-wallet 0.1.0
+    ├── eezo-net 0.1.0
+    └── eezo-ledger 0.1.0
+
+[0m[0m[1m[31merror:[0m 2 denied warnings found!

@@ -1,0 +1,21 @@
+Script started on 2025-09-06 02:27:36+05:30 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="120" LINES="30"]
+[1m[32m   Compiling[0m eezo-ledger v0.1.0 (/home/saeed/Block/eezo/crates/ledger)
+[1m[36m    Building[0m [=====================>   ] 184/201: eezo_ledger(test), eezo-ledger                                      [K[0m[1m[38;5;9merror[E0432][0m[0m[1m: unresolved import `pqcrypto_mldsa::mldsa44::verify_detached`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcrates/ledger/src/block.rs:305:39[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m305[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        use pqcrypto_mldsa::mldsa44::{verify_detached, DetachedSignature, PublicKey};[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                       [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^[0m[0m [0m[0m[1m[38;5;9mno `verify_detached` in `mldsa44`[0m
+
+[1m[36m    Building[0m [=====================>   ] 184/201: eezo_ledger(test), eezo-ledger                                      [K[0m[1m[38;5;9merror[E0599][0m[0m[1m: no method named `seen_push_block` found for reference `&verify_cache::VerifyCache` in the current scope[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcrates/ledger/src/block.rs:297:14[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m297[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        if c.seen_push_block(h) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^[0m[0m [0m[0m[1m[38;5;9mmethod not found in `&verify_cache::VerifyCache`[0m
+
+[1m[36m    Building[0m [=====================>   ] 184/201: eezo_ledger(test), eezo-ledger                                      [K[0m[1mSome errors have detailed explanations: E0432, E0599.[0m
+[0m[1mFor more information about an error, try `rustc --explain E0432`.[0m
+[1m[36m    Building[0m [=====================>   ] 184/201: eezo_ledger(test), eezo-ledger                                      [K[1m[31merror[0m[1m:[0m could not compile `eezo-ledger` (lib) due to 2 previous errors
+[1m[33mwarning[0m[1m:[0m build failed, waiting for other jobs to finish...
+[1m[36m    Building[0m [======================>  ] 185/201: eezo_ledger(test)                                                   [K[1m[31merror[0m[1m:[0m could not compile `eezo-ledger` (lib test) due to 2 previous errors
+
+Script done on 2025-09-06 02:27:37+05:30 [COMMAND_EXIT_CODE="101"]

@@ -1,0 +1,72 @@
+warning: unused import: `pqcrypto_mldsa::mldsa44`
+  --> crates/ledger/src/consensus.rs:14:5
+   |
+14 | use pqcrypto_mldsa::mldsa44;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` on by default
+
+warning: `eezo-ledger` (lib) generated 1 warning (run `cargo fix --lib -p eezo-ledger` to apply 1 suggestion)
+    Finished `bench` profile [optimized] target(s) in 0.09s
+     Running benches/consensus_verify.rs (target/release/deps/consensus_verify-aeb95c576d9a7e82)
+Gnuplot not found, using plotters backend
+Benchmarking verify_core Pq44 x256
+Benchmarking verify_core Pq44 x256: Warming up for 3.0000 s
+Benchmarking verify_core Pq44 x256: Collecting 100 samples in estimated 10.737 s (300 iterations)
+Benchmarking verify_core Pq44 x256: Analyzing
+verify_core Pq44 x256   time:   [8.9729 ms 9.0937 ms 9.2217 ms]
+                        change: [-2.2751% -0.2554% +1.7274%] (p = 0.80 > 0.05)
+                        No change in performance detected.
+Found 5 outliers among 100 measurements (5.00%)
+  5 (5.00%) high mild
+
+Benchmarking verify_core Pq44 x64
+Benchmarking verify_core Pq44 x64: Warming up for 3.0000 s
+Benchmarking verify_core Pq44 x64: Collecting 100 samples in estimated 10.499 s (1100 iterations)
+Benchmarking verify_core Pq44 x64: Analyzing
+verify_core Pq44 x64    time:   [2.3664 ms 2.4039 ms 2.4419 ms]
+                        change: [-0.8512% +1.5850% +4.0703%] (p = 0.20 > 0.05)
+                        No change in performance detected.
+
+Benchmarking verify_core Pq44 x128
+Benchmarking verify_core Pq44 x128: Warming up for 3.0000 s
+Benchmarking verify_core Pq44 x128: Collecting 100 samples in estimated 10.816 s (600 iterations)
+Benchmarking verify_core Pq44 x128: Analyzing
+verify_core Pq44 x128   time:   [4.7210 ms 4.8022 ms 4.8907 ms]
+                        change: [+3.6618% +5.8733% +8.2085%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+Found 4 outliers among 100 measurements (4.00%)
+  3 (3.00%) high mild
+  1 (1.00%) high severe
+
+Benchmarking verify_core Pq44 x256 #2
+Benchmarking verify_core Pq44 x256 #2: Warming up for 3.0000 s
+Benchmarking verify_core Pq44 x256 #2: Collecting 100 samples in estimated 11.145 s (300 iterations)
+Benchmarking verify_core Pq44 x256 #2: Analyzing
+verify_core Pq44 x256 #2
+                        time:   [9.3220 ms 9.4837 ms 9.6483 ms]
+                        change: [-3.5904% -1.3352% +0.8799%] (p = 0.26 > 0.05)
+                        No change in performance detected.
+Found 1 outliers among 100 measurements (1.00%)
+  1 (1.00%) high mild
+
+Benchmarking verify_core Pq44 x1000
+Benchmarking verify_core Pq44 x1000: Warming up for 3.0000 s
+
+Warning: Unable to complete 100 samples in 10.0s. You may wish to increase target time to 14.3s, or reduce sample count to 60.
+Benchmarking verify_core Pq44 x1000: Collecting 100 samples in estimated 14.304 s (100 iterations)
+Benchmarking verify_core Pq44 x1000: Analyzing
+verify_core Pq44 x1000  time:   [35.023 ms 35.605 ms 36.215 ms]
+                        change: [-3.5091% -1.0531% +1.4608%] (p = 0.41 > 0.05)
+                        No change in performance detected.
+
+Benchmarking verify_many Pq44 x1000
+Benchmarking verify_many Pq44 x1000: Warming up for 3.0000 s
+Benchmarking verify_many Pq44 x1000: Collecting 100 samples in estimated 10.003 s (1600 iterations)
+Benchmarking verify_many Pq44 x1000: Analyzing
+verify_many Pq44 x1000  time:   [6.0723 ms 6.1188 ms 6.1682 ms]
+                        change: [-2.5275% -1.6451% -0.6303%] (p = 0.00 < 0.05)
+                        Change within noise threshold.
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high mild
+

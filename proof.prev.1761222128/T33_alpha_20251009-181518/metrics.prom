@@ -1,0 +1,111 @@
+# HELP eezo_bridge_mint_total Bridge mint requests (labeled by result)
+# TYPE eezo_bridge_mint_total counter
+eezo_bridge_mint_total{result="ok"} 1
+# HELP eezo_chain_height_gauge Current committed chain height
+# TYPE eezo_chain_height_gauge gauge
+eezo_chain_height_gauge 0
+# HELP eezo_checkpoint_apply_seconds Duration to apply a checkpoint
+# TYPE eezo_checkpoint_apply_seconds histogram
+eezo_checkpoint_apply_seconds_bucket{le="0.005"} 0
+eezo_checkpoint_apply_seconds_bucket{le="0.01"} 0
+eezo_checkpoint_apply_seconds_bucket{le="0.025"} 0
+eezo_checkpoint_apply_seconds_bucket{le="0.05"} 0
+eezo_checkpoint_apply_seconds_bucket{le="0.1"} 0
+eezo_checkpoint_apply_seconds_bucket{le="0.25"} 0
+eezo_checkpoint_apply_seconds_bucket{le="0.5"} 0
+eezo_checkpoint_apply_seconds_bucket{le="1"} 0
+eezo_checkpoint_apply_seconds_bucket{le="2.5"} 0
+eezo_checkpoint_apply_seconds_bucket{le="5"} 0
+eezo_checkpoint_apply_seconds_bucket{le="10"} 0
+eezo_checkpoint_apply_seconds_bucket{le="+Inf"} 0
+eezo_checkpoint_apply_seconds_sum 0
+eezo_checkpoint_apply_seconds_count 0
+# HELP eezo_checkpoints_written_total Total checkpoints written to storage
+# TYPE eezo_checkpoints_written_total counter
+eezo_checkpoints_written_total 0
+# HELP eezo_consensus_commits_total Total number of blocks committed by consensus
+# TYPE eezo_consensus_commits_total counter
+eezo_consensus_commits_total 0
+# HELP eezo_consensus_proposals_total Total number of consensus proposals broadcast (all views)
+# TYPE eezo_consensus_proposals_total counter
+eezo_consensus_proposals_total 0
+# HELP eezo_consensus_view Current consensus view (monotonic in single-node tests)
+# TYPE eezo_consensus_view gauge
+eezo_consensus_view 0
+# HELP eezo_consensus_votes_commit_total Total number of Commit votes observed
+# TYPE eezo_consensus_votes_commit_total counter
+eezo_consensus_votes_commit_total 0
+# HELP eezo_consensus_votes_precommit_total Total number of PreCommit votes observed
+# TYPE eezo_consensus_votes_precommit_total counter
+eezo_consensus_votes_precommit_total 0
+# HELP eezo_consensus_votes_prepare_total Total number of Prepare votes observed
+# TYPE eezo_consensus_votes_prepare_total counter
+eezo_consensus_votes_prepare_total 0
+# HELP eezo_mempool_bytes_gauge Current bytes in mempool
+# TYPE eezo_mempool_bytes_gauge gauge
+eezo_mempool_bytes_gauge 0
+# HELP eezo_mempool_len Current mempool length
+# TYPE eezo_mempool_len gauge
+eezo_mempool_len 0
+# HELP eezo_node_cluster_quorum_ok 1 when peers_ready/peers_total >= 2/3, else 0
+# TYPE eezo_node_cluster_quorum_ok gauge
+eezo_node_cluster_quorum_ok 1
+# HELP eezo_node_info Static node identity and build info (value is always 1)
+# TYPE eezo_node_info gauge
+eezo_node_info{git_sha="",node_id="73a8362c-30de-4fcc-9806-7985ba73b62d",version="0.1.0"} 1
+# HELP eezo_node_peers_ready Number of peers currently reporting /ready = 200
+# TYPE eezo_node_peers_ready gauge
+eezo_node_peers_ready 0
+# HELP eezo_node_peers_total Total peers in configured peer set
+# TYPE eezo_node_peers_total gauge
+eezo_node_peers_total 0
+# HELP eezo_node_ready 1 when node is ready, 0 when degraded
+# TYPE eezo_node_ready gauge
+eezo_node_ready 1
+# HELP eezo_node_starts_total Node starts
+# TYPE eezo_node_starts_total counter
+eezo_node_starts_total 1
+# HELP eezo_qc_formed_total Total quorum certificates formed
+# TYPE eezo_qc_formed_total counter
+eezo_qc_formed_total 0
+# HELP eezo_state_bootstrap_seconds Total bootstrap duration (client side)
+# TYPE eezo_state_bootstrap_seconds histogram
+eezo_state_bootstrap_seconds_bucket{le="0.005"} 0
+eezo_state_bootstrap_seconds_bucket{le="0.01"} 0
+eezo_state_bootstrap_seconds_bucket{le="0.025"} 0
+eezo_state_bootstrap_seconds_bucket{le="0.05"} 0
+eezo_state_bootstrap_seconds_bucket{le="0.1"} 0
+eezo_state_bootstrap_seconds_bucket{le="0.25"} 0
+eezo_state_bootstrap_seconds_bucket{le="0.5"} 0
+eezo_state_bootstrap_seconds_bucket{le="1"} 0
+eezo_state_bootstrap_seconds_bucket{le="2.5"} 0
+eezo_state_bootstrap_seconds_bucket{le="5"} 0
+eezo_state_bootstrap_seconds_bucket{le="10"} 0
+eezo_state_bootstrap_seconds_bucket{le="+Inf"} 0
+eezo_state_bootstrap_seconds_sum 0
+eezo_state_bootstrap_seconds_count 0
+# HELP eezo_state_sync_page_apply_seconds Duration to apply one state-sync page
+# TYPE eezo_state_sync_page_apply_seconds histogram
+eezo_state_sync_page_apply_seconds_bucket{le="0.005"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="0.01"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="0.025"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="0.05"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="0.1"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="0.25"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="0.5"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="1"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="2.5"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="5"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="10"} 0
+eezo_state_sync_page_apply_seconds_bucket{le="+Inf"} 0
+eezo_state_sync_page_apply_seconds_sum 0
+eezo_state_sync_page_apply_seconds_count 0
+# HELP eezo_state_sync_pages_applied_total Number of state-sync pages applied
+# TYPE eezo_state_sync_pages_applied_total counter
+eezo_state_sync_pages_applied_total 0
+# HELP persistence_read_duration_ms Total ms spent reading blocks/headers from storage
+# TYPE persistence_read_duration_ms counter
+persistence_read_duration_ms 0
+# HELP recovery_duration_ms Total ms spent on cold-start recovery
+# TYPE recovery_duration_ms counter
+recovery_duration_ms 64

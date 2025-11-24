@@ -1,0 +1,22 @@
+
+running 1 test
+Polling readiness at: http://127.0.0.1:18098/ready
+Request to /ready failed: error sending request for url (http://127.0.0.1:18098/ready)
+Received status: 200 OK
+Node stdout:
+CLI args - genesis: Some("/home/saeed/Block/eezo/crates/node/../genesis.min.json"), datadir: Some("crates/node/target/testdata/metrics_bind_cli_18100"), listen: Some("127.0.0.1:18098"), log_level: None, config_file: None
+ENV vars - EEZO_CONFIG_FILE: None, EEZO_LISTEN: None, EEZO_DATADIR: None, EEZO_GENESIS: None, EEZO_LOG_LEVEL: None
+Resolved config path: None
+Final listen address: 127.0.0.1:18098
+Final datadir: crates/node/target/testdata/metrics_bind_cli_18100
+Final log level: info
+Reading genesis file: /home/saeed/Block/eezo/crates/node/../genesis.min.json
+Parsing genesis JSON...
+Applying genesis...
+Genesis applied successfully.
+Node is ready and listening on 127.0.0.1:18098
+
+test metrics_bind_cli_reflected_in_config ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

@@ -1,0 +1,71 @@
+   Compiling eezo-ledger v0.1.0 (/home/saeed/Block/eezo/crates/ledger)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.42s
+     Running unittests src/lib.rs (target/debug/deps/eezo_ledger-90216e734445acbe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cert_window.rs (target/debug/deps/cert_window-8ca25bb3e3e3cf18)
+
+running 1 test
+test cert_window_and_revocation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/domain_sep.rs (target/debug/deps/domain_sep-89cde1cef2f6757a)
+
+running 1 test
+test domain_height_round_binding ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/double_sign.rs (target/debug/deps/double_sign-5c2defb867c9cf7c)
+
+running 1 test
+test double_sign_evidence_emitted ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mempool_prop.rs (target/debug/deps/mempool_prop-06d32c50cd2acea0)
+
+running 1 test
+test oversized_witness_is_rejected ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/sign_verify.rs (target/debug/deps/sign_verify-e31a7b9b47257491)
+
+running 1 test
+test sign_and_verify_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supply_invariant.rs (target/debug/deps/supply_invariant-1e2db82e31f6711b)
+
+running 1 test
+test cap_is_enforced_for_native_and_bridge ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_shape.rs (target/debug/deps/tx_shape-5284ec2e8067f97b)
+
+running 2 tests
+test tx_shape_ok ... ok
+test tx_shape_rejects_zero_amount ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/witness.rs (target/debug/deps/witness-8a80681242236d61)
+
+running 1 test
+test witness_basic_shape_and_contents ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests eezo_ledger
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

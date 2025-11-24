@@ -1,0 +1,54 @@
+🚀 Node starting up...
+CLI args - genesis: Some("/home/saeed/Block/eezo/genesis.min.json"), datadir: Some("data/devnet-20251008-213525"), listen: Some("127.0.0.1:8081"), log_level: Some("info"), config_file: None
+ENV vars - EEZO_CONFIG_FILE: None, EEZO_LISTEN: None, EEZO_DATADIR: None, EEZO_GENESIS: None, EEZO_LOG_LEVEL: Some("info")
+Resolved config path: None
+✅ Config merged successfully
+Final listen address: 127.0.0.1:8081
+Final datadir: data/devnet-20251008-213525
+Final log level: info
+🔍 About to read .lock file at: "data/devnet-20251008-213525/.lock"
+🔍 Lock file exists, content: '22442'
+🔍 Parsed PID from lock: 22442
+🔍 PID 22442 is NOT alive
+🔍 Removing stale lock file
+🔍 Writing new lock file with PID: 22929
+✅ Lock file written
+✅ Node startup reached main loop
+🔍 Loading node identity from: "data/devnet-20251008-213525/NODE_ID"
+🔍 Found existing NODE_ID file, contents: "{\n  \"node_id\": \"af44c47f-9543-45f6-80b6-dc2514c56723\",\n  \"first_seen\": 1759939546\n}"
+✅ Node identity loaded: af44c47f-9543-45f6-80b6-dc2514c56723
+🔍 Chain ID: 0000000000000000000000000000000000000001
+🔍 Opening persistence store at: data/devnet-20251008-213525
+🔍 About to read genesis file: /home/saeed/Block/eezo/genesis.min.json
+🔍 Parsing genesis JSON...
+✅ Genesis file read and parsed
+🔍 Genesis chain ID: 0000000000000000000000000000000000000001
+🔍 Runtime chain ID: 0000000000000000000000000000000000000001
+✅ Genesis chain_id matches runtime
+🔍 Applying genesis...
+✅ Genesis applied
+✅ Preparing runtime config
+✅ Runtime config built: node_id=af44c47f-9543-45f6-80b6-dc2514c56723, listen=127.0.0.1:8081
+🔍 Configured peers: []
+✅ Peer service started - current readiness: true
+🔍 Zero-peer mode status: true
+✅ Restored height: 2
+✅ AppState initialized: ready_flag=true, version=0.1.0, git_sha=None
+✅ Router built with /ready, /config, /status, /peers, /_admin endpoints
+🔍 Binding to address: 127.0.0.1:8081
+✅ TCP listener bound on 127.0.0.1:8081
+🚀 Server starting with readiness = true
+🎉 SERVER SUMMARY:
+   • Node ID: af44c47f-9543-45f6-80b6-dc2514c56723
+   • Listening on: 127.0.0.1:8081
+   • Data directory: data/devnet-20251008-213525
+   • Chain ID: 0000000000000000000000000000000000000001
+   • Version: 0.1.0
+   • Git SHA: None
+   • Ready: true
+   • Configured peers: 0
+   • Mempool: max_len=10000, max_bytes=67108864 (rate: cap=60, per_min=600)
+🚀 Node is ready and listening on 127.0.0.1:8081
+🔍 Final readiness check before server start: true
+🚀 Launching Axum server now...
+🔍 /ready endpoint called - readiness flag = true

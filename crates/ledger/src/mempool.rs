@@ -1,0 +1,427 @@
+#![cfg(feature = "pq44-runtime")]
+use crate::{
+    block::{tx_size_bytes, HEADER_BUDGET_BYTES},
+    cert_store::CertLookupT4,
+    consensus::SignedConsensusMsg,
+    consensus_sig, sender_from_pubkey_first20,
+    tx::TxWitness,
+    tx_types::validate_tx_shape,
+    validate_tx_stateful, verify_signed_tx, Accounts, Address, SignedTx, TxCore, TxStateError,
+};
+#[cfg(feature = "pq44-runtime")]
+#[allow(unused_imports)]
+use crate::consensus::SigBytes;
+
+#[derive(Debug, thiserror::Error)]
+pub enum MempoolError {
+    #[error("witness too large: {0} bytes")]
+    WitnessTooLarge(usize),
+    #[error("invalid signature")]
+    InvalidSignature,
+}
+
+pub trait VerifyCache {
+    fn verify_witness(&mut self, payload_hash: &[u8], witness: &TxWitness) -> bool;
+}
+
+/// Hard cap to avoid DoS with giant witnesses (tune in config)
+pub const MAX_WITNESS_BYTES: usize = 4096;
+
+fn dev_allow_unsigned_tx() -> bool {
+    match std::env::var("EEZO_DEV_ALLOW_UNSIGNED_TX") {
+        Ok(v) => {
+            let v = v.to_ascii_lowercase();
+            v == "1" || v == "true" || v == "yes"
+        }
+        Err(_) => false,
+    }
+}
+
+#[cfg(feature = "mempool-batch-verify")]
+const MP_BATCH_MIN: usize = 64;
+
+/// SSZ-like size for TxWitness:
+/// - payload_hash: 32 bytes (fixed)
+/// - sigs: u32 count + each signature as `encode_bytes` = 4-byte len prefix + bytes
+fn witness_size_bytes(w: &TxWitness) -> usize {
+    // payload_hash (fixed 32) + vec length (u32)
+    let mut sz = 32 + 4;
+    for sig in &w.sigs {
+        #[cfg(feature = "pq44-runtime")]
+        let slen = sig.0.len();
+        #[cfg(not(feature = "pq44-runtime"))]
+        let slen = sig.len();
+        sz += 4 + slen; // SSZ: u32 length + bytes
+    }
+    sz
+}
+
+pub fn validate_witness(
+    payload_hash: &[u8],
+    w: &TxWitness,
+    cache: &mut impl VerifyCache,
+) -> Result<(), MempoolError> {
+    let sz = witness_size_bytes(w);
+    if sz > MAX_WITNESS_BYTES {
+        return Err(MempoolError::WitnessTooLarge(sz));
+    }
+    if !cache.verify_witness(payload_hash, w) {
+        return Err(MempoolError::InvalidSignature);
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone)]
+pub struct AdmissionOk {
+    pub sender: Address,
+    pub core: TxCore,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RejectReason {
+    BadShape,
+    BadSig,
+    InvalidSender,
+    BadNonce { expected: u64, got: u64 },
+    InsufficientFunds { have: u128, need: u128 },
+}
+
+#[derive(Debug)]
+pub struct MempoolEntry {
+    tx: SignedTx,
+    size_bytes: usize, // set at admit time from encoder (120 today)
+}
+
+use std::sync::Arc;
+use std::collections::{BTreeMap, HashMap};
+
+#[derive(Debug, Default)]
+struct SenderQueue {
+    /// Pending transactions for this sender keyed by nonce.
+    /// Only the smallest nonce is considered "ready" at drain time.
+    pending: BTreeMap<u64, MempoolEntry>,
+}
+
+pub struct Mempool {
+    chain_id: [u8; 20],
+    cert_store: Arc<dyn CertLookupT4 + Sync + Send>,
+    /// Per-sender pending transactions keyed by nonce.
+    ///
+    /// This lets us keep higher-nonce transactions as "future" without
+    /// dropping them; only the lowest nonce per sender is considered
+    /// ready when building blocks.
+    per_sender: HashMap<Address, SenderQueue>,
+}
+
+impl Mempool {
+    pub fn new(chain_id: [u8; 20], cert_store: Arc<dyn CertLookupT4 + Sync + Send>) -> Self {
+        Mempool {
+            chain_id,
+            cert_store,
+            per_sender: HashMap::new(),
+        }
+    }
+
+    pub fn admit_incoming(&mut self, msgs: Vec<SignedConsensusMsg>) {
+        #[cfg(all(feature = "pq44-runtime", feature = "mempool-batch-verify"))]
+        {
+            if msgs.len() >= MP_BATCH_MIN {
+                let flags = consensus_sig::verify_many(
+                    &msgs,
+                    self.chain_id,
+                    &*self.cert_store,
+                );
+                let mut kept = Vec::with_capacity(msgs.len());
+                for (i, m) in msgs.into_iter().enumerate() {
+                    if flags[i] {
+                        kept.push(m);
+                    }
+                }
+                self.enqueue_all(kept);
+                return;
+            }
+        }
+
+        // default path: single-message verify
+        for m in msgs {
+            if self.verify_single(&m) {
+                self.enqueue(m);
+            }
+        }
+    }
+
+    fn verify_single(&self, msg: &SignedConsensusMsg) -> bool {
+        #[cfg(feature = "pq44-runtime")]
+        {
+            consensus_sig::verify_core(msg, &self.chain_id, &*self.cert_store).is_ok()
+        }
+        #[cfg(not(feature = "pq44-runtime"))]
+        {
+            consensus_sig::verify_core::<eezo_crypto::sig::ml_dsa::MlDsa2>(
+                msg,
+                &self.chain_id,
+                &*self.cert_store,
+            )
+            .is_ok()
+        }
+    }
+
+    fn enqueue(&mut self, _msg: SignedConsensusMsg) {
+        // Placeholder: implement actual enqueue logic
+    }
+
+    #[cfg(all(feature = "pq44-runtime", feature = "mempool-batch-verify"))]
+    fn enqueue_all(&mut self, msgs: Vec<SignedConsensusMsg>) {
+        for msg in msgs {
+            self.enqueue(msg);
+        }
+    }
+
+    /// Enqueue a signed transaction into the mempool.
+    ///
+    /// This is sender/nonce-aware: for each sender we maintain a map keyed
+    /// by nonce, and only the smallest nonce for that sender is considered
+    /// "ready" during draining. Higher nonces are kept as futures and will
+    /// be proposed only after the lower ones have been taken.
+    pub fn enqueue_tx(&mut self, tx: SignedTx) {
+        let size_bytes = tx_size_bytes(&tx);
+
+        // Derive sender address from the pubkey. If this fails we simply
+        // drop the transaction; higher layers (/tx endpoint) are expected
+        // to perform proper validation and should not feed such txs under
+        // normal operation.
+        match sender_from_pubkey_first20(&tx) {
+            Some(sender) => {
+                let nonce = tx.core.nonce;
+                let entry = MempoolEntry { tx, size_bytes };
+
+                let q = self
+                    .per_sender
+                    .entry(sender.clone())
+                    .or_insert_with(SenderQueue::default);
+
+                let existed = q.pending.contains_key(&nonce);
+                if !existed {
+                    q.pending.insert(nonce, entry);
+                    log::debug!(
+                        "ledger-mempool: enqueued tx sender={:?} nonce={}",
+                        sender,
+                        nonce
+                    );
+                } else {
+                    log::debug!(
+                        "ledger-mempool: duplicate nonce tx ignored sender={:?} nonce={}",
+                        sender,
+                        nonce
+                    );
+                }
+            }
+            None => {
+                log::warn!(
+                    "ledger-mempool: dropping tx with invalid pubkey (len={})",
+                    tx.pubkey.len()
+                );
+            }
+        }
+    }
+
+    // -------------------------
+    // NEW: enqueue_admitted()
+    // -------------------------
+    pub fn enqueue_admitted(&mut self, ok: AdmissionOk, signed: SignedTx) {
+        let size_bytes = tx_size_bytes(&signed);
+
+        // Insert into per-sender queue under the admitted nonce
+        let q = self
+            .per_sender
+            .entry(ok.sender.clone())
+            .or_insert_with(SenderQueue::default);
+
+        let existed = q.pending.contains_key(&ok.core.nonce);
+        if !existed {
+            q.pending.insert(
+                ok.core.nonce,
+                MempoolEntry {
+                    tx: signed,
+                    size_bytes,
+                },
+            );
+            log::info!(
+                "ledger-mempool: admitted tx sender={:?} nonce={} (queue now has {} tx(s))",
+                ok.sender,
+                ok.core.nonce,
+                q.pending.len()
+            );
+        } else {
+            log::debug!(
+                "ledger-mempool: duplicate admitted nonce ignored sender={:?} nonce={}",
+                ok.sender,
+                ok.core.nonce
+            );
+        }
+    }
+
+    /// Drain fee-ordered candidates within the byte budget.
+    ///
+    /// Global order across all *ready* txs:
+    ///   fee desc -> nonce asc.
+    ///
+    /// For each sender, only the transaction with the smallest nonce is
+    /// considered ready at any given time. Higher nonces remain in the
+    /// per-sender queue as futures and will be considered once the lower
+    /// nonces have been removed by inclusion.
+    pub fn drain_for_block(&mut self, max_bytes: usize) -> Vec<SignedTx> {
+        let mut used = HEADER_BUDGET_BYTES;
+        let mut taken = Vec::new();
+
+        // Log the initial mempool state before draining
+        log::info!(
+            "mempool: drain_for_block called, {} senders with pending txs, max_bytes={}",
+            self.per_sender.len(),
+            max_bytes
+        );
+        for (sender, q) in &self.per_sender {
+            log::debug!(
+                "mempool: sender {:?} has {} pending tx(s), lowest nonce: {:?}",
+                sender,
+                q.pending.len(),
+                q.pending.iter().next().map(|(n, _)| n)
+            );
+        }
+
+        loop {
+            // Collect the current "ready" candidate (lowest nonce) for each sender.
+            let mut candidates: Vec<(Address, u64, &MempoolEntry)> = self
+                .per_sender
+                .iter()
+                .filter_map(|(sender, q)| {
+                    q.pending
+                        .iter()
+                        .next()
+                        .map(|(nonce, entry)| (sender.clone(), *nonce, entry))
+                })
+                .collect();
+
+            if candidates.is_empty() {
+                break;
+            }
+
+            // Sort by fee desc, then nonce asc.
+            candidates.sort_by(|a, b| {
+                let fee_a = a.2.tx.core.fee;
+                let fee_b = b.2.tx.core.fee;
+                fee_b
+                    .cmp(&fee_a)
+                    .then_with(|| a.1.cmp(&b.1))
+            });
+
+            // Pick the best candidate that still fits in the remaining budget.
+            let mut picked: Option<(Address, u64)> = None;
+            for (sender, nonce, entry) in candidates.into_iter() {
+                let cost = entry.size_bytes;
+                if used + cost <= max_bytes {
+                    picked = Some((sender, nonce));
+                    break;
+                }
+            }
+
+            let Some((sender, nonce)) = picked else {
+                break;
+            };
+
+            // Remove the picked tx from the per-sender queue.
+            if let Some(q) = self.per_sender.get_mut(&sender) {
+                if let Some(entry) = q.pending.remove(&nonce) {
+                    used += entry.size_bytes;
+                    taken.push(entry.tx);
+                }
+            }
+
+            // Clean up empty sender queues.
+            self.per_sender.retain(|_, q| !q.pending.is_empty());
+        }
+
+        log::info!(
+            "mempool: drained {} transaction(s) for block (used {} bytes)",
+            taken.len(),
+            used - HEADER_BUDGET_BYTES
+        );
+        taken
+    }
+
+    pub fn len(&self) -> usize {
+        self.per_sender
+            .values()
+            .map(|q| q.pending.len())
+            .sum()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn bytes_used(&self) -> usize {
+        self.per_sender
+            .values()
+            .flat_map(|q| q.pending.values())
+            .map(|entry| entry.size_bytes)
+            .sum()
+    }
+}
+
+/// Stateless → signature → sender → stateful checks.
+/// Note: this does **not** mutate state; use `apply_tx` in the block path.
+pub fn admit_signed_tx(
+    chain_id: [u8; 20],
+    accts: &Accounts,
+    tx: &SignedTx,
+) -> Result<AdmissionOk, RejectReason> {
+    // 1) shape
+    if validate_tx_shape(&tx.core).is_err() {
+        return Err(RejectReason::BadShape);
+    }
+
+    let dev_mode = dev_allow_unsigned_tx();
+
+    // 2) signature (can be skipped in dev mode)
+    if !dev_mode {
+        // strict path – testnet / mainnet
+        if !verify_signed_tx(chain_id, tx) {
+            return Err(RejectReason::BadSig);
+        }
+    } else {
+        // dev-only: skip signature verification, but log loudly
+        log::warn!(
+            "dev-mode: skipping signature verification for tx (nonce={} pubkey_len={})",
+            tx.core.nonce,
+            tx.pubkey.len()
+        );
+    }
+
+    // 3) derive sender from pubkey (First 20 bytes logic)
+    // usage: must match tx.rs::apply_signed_tx logic
+    let sender = sender_from_pubkey_first20(tx).ok_or(RejectReason::InvalidSender)?;
+
+    // 4) stateful checks (nonce, funds, etc.) ALWAYS enforced
+    match validate_tx_stateful(accts, sender, &tx.core) {
+        Ok(()) => Ok(AdmissionOk {
+            sender,
+            core: tx.core.clone(),
+        }),
+        Err(TxStateError::BadNonce { expected, got }) => {
+            if got > expected {
+                // Allow future nonces (gaps) for burst submissions
+                Ok(AdmissionOk {
+                    sender,
+                    core: tx.core.clone(),
+                })
+            } else {
+                Err(RejectReason::BadNonce { expected, got })
+            }
+        }
+        Err(TxStateError::InsufficientFunds { have, need }) => {
+            Err(RejectReason::InsufficientFunds { have, need })
+        }
+        Err(TxStateError::InvalidSender) => Err(RejectReason::InvalidSender),
+    }
+}

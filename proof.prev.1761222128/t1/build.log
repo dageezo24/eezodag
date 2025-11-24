@@ -1,0 +1,384 @@
+    Updating crates.io index
+     Locking 85 packages to latest compatible versions
+      Adding bech32 v0.9.1 (available: v0.11.0)
+      Adding pqcrypto-dilithium v0.3.3 (available: v0.5.0)
+      Adding pqcrypto-sphincsplus v0.3.2 (available: v0.7.2)
+      Adding rand v0.8.5 (available: v0.9.2)
+      Adding thiserror v1.0.69 (available: v2.0.16)
+ Downloading crates ...
+  Downloaded zeroize_derive v1.4.2
+   Compiling libc v0.2.175
+   Compiling cfg-if v1.0.3
+   Compiling shlex v1.3.0
+   Compiling find-msvc-tools v0.1.0
+   Compiling version_check v0.9.5
+   Compiling typenum v1.18.0
+   Compiling proc-macro2 v1.0.101
+   Compiling unicode-ident v1.0.18
+   Compiling subtle v2.6.1
+   Compiling glob v0.3.3
+   Compiling dunce v1.0.5
+   Compiling zerocopy v0.8.26
+   Compiling cpufeatures v0.2.17
+   Compiling rand_core v0.4.2
+   Compiling getrandom v0.3.3
+   Compiling thiserror v1.0.69
+   Compiling pkg-config v0.3.32
+   Compiling opaque-debug v0.3.1
+   Compiling libc v0.1.12
+   Compiling pqcrypto-traits v0.3.5
+   Compiling rand_core v0.3.1
+   Compiling arrayref v0.3.9
+   Compiling pqcrypto-traits v0.2.0
+   Compiling serde v1.0.219
+   Compiling constant_time_eq v0.3.1
+   Compiling keccak v0.1.5
+   Compiling arrayvec v0.7.6
+   Compiling zstd-safe v7.2.4
+   Compiling base64ct v1.8.0
+   Compiling serde_json v1.0.143
+   Compiling itoa v1.0.15
+   Compiling generic-array v0.14.7
+   Compiling ryu v1.0.20
+   Compiling memchr v2.7.5
+   Compiling bytes v1.10.1
+   Compiling bech32 v0.9.1
+   Compiling quote v1.0.40
+   Compiling syn v2.0.106
+   Compiling jobserver v0.1.34
+   Compiling getrandom v0.2.16
+   Compiling rand v0.5.6
+   Compiling rand_core v0.6.4
+   Compiling cc v1.2.35
+   Compiling password-hash v0.5.0
+   Compiling crypto-common v0.1.6
+   Compiling block-buffer v0.10.4
+   Compiling inout v0.1.4
+   Compiling universal-hash v0.5.1
+   Compiling aead v0.5.2
+   Compiling digest v0.10.7
+   Compiling poly1305 v0.8.0
+   Compiling hmac v0.12.1
+   Compiling sha3 v0.10.8
+   Compiling blake2 v0.10.6
+   Compiling hkdf v0.12.4
+   Compiling argon2 v0.5.3
+   Compiling ppv-lite86 v0.2.21
+   Compiling pqcrypto-internals v0.1.0
+   Compiling rand_chacha v0.3.1
+   Compiling pqcrypto-internals v0.2.11
+   Compiling pqcrypto-kyber v0.8.1
+   Compiling pqcrypto-dilithium v0.3.3
+   Compiling pqcrypto-sphincsplus v0.3.2
+   Compiling zstd-sys v2.0.15+zstd.1.5.7
+   Compiling blake3 v1.8.2
+   Compiling rand v0.8.5
+   Compiling zeroize_derive v1.4.2
+   Compiling thiserror-impl v1.0.69
+   Compiling serde_derive v1.0.219
+   Compiling zeroize v1.8.1
+   Compiling cipher v0.4.4
+   Compiling chacha20 v0.9.1
+   Compiling eezo-serde v0.1.0 (/home/saeed/Block/eezo/crates/serde)
+   Compiling chacha20poly1305 v0.10.1
+   Compiling zstd v0.13.3
+   Compiling eezo-crypto v0.1.0 (/home/saeed/Block/eezo/crates/crypto)
+error[E0433]: failed to resolve: could not find `Signature` in `d2`
+  --> crates/crypto/src/sig/ml_dsa.rs:38:27
+   |
+38 |         let sig_obj = d2::Signature::from_bytes(&sig.0).ok();
+   |                           ^^^^^^^^^ could not find `Signature` in `d2`
+
+error[E0433]: failed to resolve: could not find `Signature` in `s`
+  --> crates/crypto/src/sig/slh_dsa.rs:38:26
+   |
+38 |         let sig_obj = s::Signature::from_bytes(&sig.0).ok();
+   |                          ^^^^^^^^^ could not find `Signature` in `s`
+
+error[E0425]: cannot find function `verify` in module `s`
+  --> crates/crypto/src/sig/slh_dsa.rs:40:41
+   |
+40 |             (Some(pk), Some(sig)) => s::verify(msg, &sig, &pk).is_ok(),
+   |                                         ^^^^^^ not found in `s`
+
+warning: unused import: `Zeroize`
+ --> crates/crypto/src/sig/ml_dsa.rs:2:15
+  |
+2 | use zeroize::{Zeroize, ZeroizeOnDrop};
+  |               ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused import: `Zeroize`
+ --> crates/crypto/src/sig/slh_dsa.rs:2:15
+  |
+2 | use zeroize::{Zeroize, ZeroizeOnDrop};
+  |               ^^^^^^^
+
+warning: unused import: `CryptoError`
+ --> crates/crypto/src/ct.rs:1:20
+  |
+1 | use crate::error::{CryptoError, CryptoResult};
+  |                    ^^^^^^^^^^^
+
+error[E0277]: the trait bound `ml_dsa::SkBytes: Zeroize` is not satisfied
+  --> crates/crypto/src/sig/ml_dsa.rs:15:22
+   |
+15 |     type SecretKey = SkBytes;
+   |                      ^^^^^^^ the trait `DefaultIsZeroes` is not implemented for `ml_dsa::SkBytes`
+   |
+   = help: the following other types implement trait `DefaultIsZeroes`:
+             ()
+             PhantomPinned
+             bool
+             char
+             f32
+             f64
+             i128
+             i16
+           and 10 others
+   = note: required for `ml_dsa::SkBytes` to implement `Zeroize`
+note: required by a bound in `SignatureScheme::SecretKey`
+  --> crates/crypto/src/sig/mod.rs:11:21
+   |
+11 |     type SecretKey: Zeroize;
+   |                     ^^^^^^^ required by this bound in `SignatureScheme::SecretKey`
+
+error[E0277]: the trait bound `slh_dsa::SkBytes: Zeroize` is not satisfied
+  --> crates/crypto/src/sig/slh_dsa.rs:15:22
+   |
+15 |     type SecretKey = SkBytes;
+   |                      ^^^^^^^ the trait `DefaultIsZeroes` is not implemented for `slh_dsa::SkBytes`
+   |
+   = help: the following other types implement trait `DefaultIsZeroes`:
+             ()
+             PhantomPinned
+             bool
+             char
+             f32
+             f64
+             i128
+             i16
+           and 10 others
+   = note: required for `slh_dsa::SkBytes` to implement `Zeroize`
+note: required by a bound in `SignatureScheme::SecretKey`
+  --> crates/crypto/src/sig/mod.rs:11:21
+   |
+11 |     type SecretKey: Zeroize;
+   |                     ^^^^^^^ required by this bound in `SignatureScheme::SecretKey`
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_dilithium::dilithium2::PublicKey` in the current scope
+  --> crates/crypto/src/sig/ml_dsa.rs:27:21
+   |
+27 |         (PkBytes(pk.as_bytes().to_vec()), SkBytes(sk.as_bytes().to_vec()))
+   |                     ^^^^^^^^ method not found in `pqcrypto_dilithium::dilithium2::PublicKey`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.3.5/src/sign.rs:6:8
+   |
+6  |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_dilithium::dilithium2::PublicKey` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `PublicKey` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::PublicKey;
+   |
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_dilithium::dilithium2::SecretKey` in the current scope
+  --> crates/crypto/src/sig/ml_dsa.rs:27:54
+   |
+27 |         (PkBytes(pk.as_bytes().to_vec()), SkBytes(sk.as_bytes().to_vec()))
+   |                                                      ^^^^^^^^ method not found in `pqcrypto_dilithium::dilithium2::SecretKey`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.3.5/src/sign.rs:14:8
+   |
+14 |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_dilithium::dilithium2::SecretKey` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `SecretKey` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::SecretKey;
+   |
+
+error[E0599]: no function or associated item named `from_bytes` found for struct `pqcrypto_dilithium::dilithium2::SecretKey` in the current scope
+  --> crates/crypto/src/sig/ml_dsa.rs:31:37
+   |
+31 |         let sk_obj = d2::SecretKey::from_bytes(&sk.0).expect("sk bytes");
+   |                                     ^^^^^^^^^^ function or associated item not found in `pqcrypto_dilithium::dilithium2::SecretKey`
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: there is a method `as_bytes` with a similar name, but with different arguments
+  --> /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.3.5/src/sign.rs:14:5
+   |
+14 |     fn as_bytes(&self) -> &[u8];
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: trait `SecretKey` which provides `from_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::SecretKey;
+   |
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_dilithium::dilithium2::DetachedSignature` in the current scope
+  --> crates/crypto/src/sig/ml_dsa.rs:33:22
+   |
+33 |         SigBytes(sig.as_bytes().to_vec())
+   |                      ^^^^^^^^ method not found in `pqcrypto_dilithium::dilithium2::DetachedSignature`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.3.5/src/sign.rs:44:8
+   |
+44 |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_dilithium::dilithium2::DetachedSignature` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `DetachedSignature` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::DetachedSignature;
+   |
+
+error[E0599]: no function or associated item named `from_bytes` found for struct `pqcrypto_dilithium::dilithium2::PublicKey` in the current scope
+  --> crates/crypto/src/sig/ml_dsa.rs:37:37
+   |
+37 |         let pk_obj = d2::PublicKey::from_bytes(&pk.0).ok();
+   |                                     ^^^^^^^^^^ function or associated item not found in `pqcrypto_dilithium::dilithium2::PublicKey`
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: there is a method `as_bytes` with a similar name, but with different arguments
+  --> /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.3.5/src/sign.rs:6:5
+   |
+6  |     fn as_bytes(&self) -> &[u8];
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: trait `PublicKey` which provides `from_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::PublicKey;
+   |
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_sphincsplus::sphincsshake256128fsimple::PublicKey` in the current scope
+  --> crates/crypto/src/sig/slh_dsa.rs:27:21
+   |
+27 |         (PkBytes(pk.as_bytes().to_vec()), SkBytes(sk.as_bytes().to_vec()))
+   |                     ^^^^^^^^ method not found in `pqcrypto_sphincsplus::sphincsshake256128fsimple::PublicKey`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.2.0/src/sign.rs:2:8
+   |
+2  |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_sphincsplus::sphincsshake256128fsimple::PublicKey` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `PublicKey` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::PublicKey;
+   |
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_sphincsplus::sphincsshake256128fsimple::SecretKey` in the current scope
+  --> crates/crypto/src/sig/slh_dsa.rs:27:54
+   |
+27 |         (PkBytes(pk.as_bytes().to_vec()), SkBytes(sk.as_bytes().to_vec()))
+   |                                                      ^^^^^^^^ method not found in `pqcrypto_sphincsplus::sphincsshake256128fsimple::SecretKey`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.2.0/src/sign.rs:9:8
+   |
+9  |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_sphincsplus::sphincsshake256128fsimple::SecretKey` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `SecretKey` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::SecretKey;
+   |
+
+error[E0599]: no function or associated item named `from_bytes` found for struct `pqcrypto_sphincsplus::sphincsshake256128fsimple::SecretKey` in the current scope
+  --> crates/crypto/src/sig/slh_dsa.rs:31:36
+   |
+31 |         let sk_obj = s::SecretKey::from_bytes(&sk.0).expect("sk bytes");
+   |                                    ^^^^^^^^^^ function or associated item not found in `pqcrypto_sphincsplus::sphincsshake256128fsimple::SecretKey`
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: there is a method `as_bytes` with a similar name, but with different arguments
+  --> /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.2.0/src/sign.rs:9:5
+   |
+9  |     fn as_bytes(&self) -> &[u8];
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: trait `SecretKey` which provides `from_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::SecretKey;
+   |
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_sphincsplus::sphincsshake256128fsimple::SignedMessage` in the current scope
+  --> crates/crypto/src/sig/slh_dsa.rs:33:22
+   |
+33 |         SigBytes(sig.as_bytes().to_vec())
+   |                      ^^^^^^^^ method not found in `pqcrypto_sphincsplus::sphincsshake256128fsimple::SignedMessage`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.2.0/src/sign.rs:16:8
+   |
+16 |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_sphincsplus::sphincsshake256128fsimple::SignedMessage` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `SignedMessage` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::SignedMessage;
+   |
+
+error[E0599]: no function or associated item named `from_bytes` found for struct `pqcrypto_sphincsplus::sphincsshake256128fsimple::PublicKey` in the current scope
+  --> crates/crypto/src/sig/slh_dsa.rs:37:36
+   |
+37 |         let pk_obj = s::PublicKey::from_bytes(&pk.0).ok();
+   |                                    ^^^^^^^^^^ function or associated item not found in `pqcrypto_sphincsplus::sphincsshake256128fsimple::PublicKey`
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: there is a method `as_bytes` with a similar name, but with different arguments
+  --> /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.2.0/src/sign.rs:2:5
+   |
+2  |     fn as_bytes(&self) -> &[u8];
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: trait `PublicKey` which provides `from_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::sign::PublicKey;
+   |
+
+error[E0308]: mismatched types
+  --> crates/crypto/src/kem/ml_kem.rs:21:9
+   |
+21 |     Ok((ct, kdf(ss.as_bytes())))
+   |         ^^ expected `Ciphertext`, found `SharedSecret`
+
+error[E0599]: no method named `as_bytes` found for struct `pqcrypto_kyber::kyber768::Ciphertext` in the current scope
+  --> crates/crypto/src/kem/ml_kem.rs:21:20
+   |
+21 |     Ok((ct, kdf(ss.as_bytes())))
+   |                    ^^^^^^^^ method not found in `pqcrypto_kyber::kyber768::Ciphertext`
+   |
+  ::: /home/saeed/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pqcrypto-traits-0.3.5/src/kem.rs:22:8
+   |
+22 |     fn as_bytes(&self) -> &[u8];
+   |        -------- the method is available for `pqcrypto_kyber::kyber768::Ciphertext` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `Ciphertext` which provides `as_bytes` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use pqcrypto_traits::kem::Ciphertext;
+   |
+
+error[E0599]: no method named `map_err` found for struct `pqcrypto_kyber::kyber768::SharedSecret` in the current scope
+  --> crates/crypto/src/kem/ml_kem.rs:25:37
+   |
+25 |     let ss = k::decapsulate(ct, sk).map_err(|_| CryptoError::Decaps)?;
+   |                                     ^^^^^^^ method not found in `pqcrypto_kyber::kyber768::SharedSecret`
+
+error[E0599]: no function or associated item named `new` found for struct `ChaChaPoly1305` in the current scope
+  --> crates/crypto/src/kem/ml_kem.rs:30:23
+   |
+30 |     ChaCha20Poly1305::new(Key::from_slice(key))
+   |                       ^^^ function or associated item not found in `ChaChaPoly1305<StreamCipherCoreWrapper<ChaChaCore<UInt<..., ...>>>>`
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `KeyInit` which provides `new` is implemented but not in scope; perhaps you want to import it
+   |
+1  + use chacha20poly1305::KeyInit;
+   |
+
+Some errors have detailed explanations: E0277, E0308, E0425, E0433, E0599.
+For more information about an error, try `rustc --explain E0277`.
+warning: `eezo-crypto` (lib) generated 3 warnings
+error: could not compile `eezo-crypto` (lib) due to 19 previous errors; 3 warnings emitted

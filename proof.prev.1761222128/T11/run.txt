@@ -1,0 +1,1 @@
+cargo test -p eezo-ledger --features "pq44-runtime,metrics"

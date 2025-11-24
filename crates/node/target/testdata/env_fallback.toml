@@ -1,0 +1,4 @@
+
+listen = "127.0.0.1:19999"
+datadir = "target/testdata/from_env_file"
+log_level = "warn"

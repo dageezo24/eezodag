@@ -1,0 +1,11 @@
+T4.2 proof (eezo-ledger)
+
+Included logs (only):
+- build.txt  : cargo build -p eezo-ledger --features "pq44-runtime,rayon,metrics"
+- tests.txt  : cargo test  -p eezo-ledger --features "pq44-runtime,rayon,metrics,consensus-tests"
+- bench.txt  : cargo bench  -p eezo-ledger --bench consensus_verify --features "pq44-runtime,rayon" (measurement-time=10)
+- features.txt: features used for this run
+
+Notes:
+- PQ adapter is behind feature `pq44-runtime`; batch verification uses `verify_many` path; tests (incl. consensus-tests) pass; benches run clean.
+- This submission matches your request for minimal proof artifacts (logs only).

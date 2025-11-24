@@ -1,0 +1,22 @@
+
+running 1 test
+Polling readiness at: http://127.0.0.1:18099/ready
+Received status: 200 OK
+Node stdout:
+CLI args - genesis: Some("/home/saeed/Block/eezo/crates/node/../genesis.min.json"), datadir: None, listen: Some("127.0.0.1:18099"), log_level: None, config_file: Some("crates/node/target/testdata/metrics_file.toml")
+ENV vars - EEZO_CONFIG_FILE: None, EEZO_LISTEN: None, EEZO_DATADIR: None, EEZO_GENESIS: None, EEZO_LOG_LEVEL: None
+Resolved config path: Some("crates/node/target/testdata/metrics_file.toml")
+Attempting to load config from: crates/node/target/testdata/metrics_file.toml
+Final listen address: 127.0.0.1:18099
+Final datadir: crates/node/target/testdata/metrics_env_over_file_18101
+Final log level: warn
+Reading genesis file: /home/saeed/Block/eezo/crates/node/../genesis.min.json
+Parsing genesis JSON...
+Applying genesis...
+Genesis applied successfully.
+Node is ready and listening on 127.0.0.1:18099
+
+test metrics_env_over_file_reflected_in_config ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+

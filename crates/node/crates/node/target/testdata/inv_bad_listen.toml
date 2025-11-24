@@ -1,0 +1,4 @@
+
+listen = "not_a_socket_addr"
+datadir = "crates/node/target/testdata/inv_bad_listen_data"
+log_level = "info"

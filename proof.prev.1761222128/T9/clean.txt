@@ -1,0 +1,4 @@
+Script started on 2025-09-06 02:27:30+05:30 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="120" LINES="30"]
+[1m[36m    Cleaning[0m [=============================] 1/1: eezo-ledger, 0 files/folders cleaned                                [K[1m[32m     Removed[0m 4904 files, 1.7GiB total
+
+Script done on 2025-09-06 02:27:31+05:30 [COMMAND_EXIT_CODE="0"]

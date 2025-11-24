@@ -1,0 +1,5 @@
+== /health ==
+ok
+== /ready  ==
+ready
+== /metrics (head) ==

@@ -1,0 +1,20 @@
+🚀 Node starting up...
+CLI args - genesis: Some("crates/genesis.min.json"), datadir: Some("data/devnet-20251008-201102"), listen: Some("127.0.0.1:8080"), log_level: Some("info"), config_file: None
+ENV vars - EEZO_CONFIG_FILE: None, EEZO_LISTEN: None, EEZO_DATADIR: None, EEZO_GENESIS: None, EEZO_LOG_LEVEL: Some("info")
+Resolved config path: None
+✅ Config merged successfully
+Final listen address: 127.0.0.1:8080
+Final datadir: data/devnet-20251008-201102
+Final log level: info
+🔍 About to read .lock file at: "data/devnet-20251008-201102/.lock"
+🔍 No existing lock file found
+🔍 Writing new lock file with PID: 18314
+✅ Lock file written
+✅ Node startup reached main loop
+🔍 Loading node identity from: "data/devnet-20251008-201102/NODE_ID"
+🔍 No NODE_ID file, checking for legacy IDENTITY
+🔍 No legacy identity found, creating new identity
+✅ Node identity loaded: 5350621e-8f7a-4c12-a735-d89ac2842b3f
+🔍 Chain ID: 0000000000000000000000000000000000000001
+🔍 Opening persistence store at: data/devnet-20251008-201102
+🔍 About to read genesis file: crates/genesis.min.json

@@ -1,0 +1,4 @@
+
+listen = "127.0.0.1:19999"
+datadir = "crates/node/target/testdata/metrics_env_over_file_18101"
+log_level = "warn"

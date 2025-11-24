@@ -1,0 +1,4 @@
+
+listen = "127.0.0.1:19998"
+datadir = "crates/node/target/testdata/inv_prec_loglvl"
+log_level = "warn"

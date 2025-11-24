@@ -1,0 +1,7 @@
+[build]
+rustflags = ["-C", "target-cpu=native", "-C", "force-frame-pointers=yes"]
+
+[env]
+# Ensure the C parts of pqcrypto_* (esp. SPHINCS+) build without duplicate symbol errors
+CFLAGS = "-fcommon"
+CFLAGS_x86_64_unknown_linux_gnu = "-fcommon"

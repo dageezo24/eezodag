@@ -1,0 +1,5 @@
+
+listen = "127.0.0.1:19999"
+datadir = "target/testdata/from_file"
+log_level = "warn"
+metrics_bind = "127.0.0.1:19100"

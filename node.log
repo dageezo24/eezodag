@@ -1,0 +1,49 @@
+🚀 Node starting up...
+CLI args - genesis: Some("crates/genesis.min.json"), datadir: None, listen: None, log_level: None, config_file: None
+ENV vars - EEZO_CONFIG_FILE: None, EEZO_LISTEN: None, EEZO_DATADIR: None, EEZO_GENESIS: None, EEZO_LOG_LEVEL: None
+Resolved config path: None
+✅ Config merged successfully
+Final listen address: 127.0.0.1:8080
+Final datadir: data
+Final log level: info
+🔍 About to read .lock file at: "data/.lock"
+🔍 No existing lock file found
+🔍 Writing new lock file with PID: 31656
+🔍 Loading node identity from: "data/NODE_ID"
+🔍 No NODE_ID file, checking for legacy IDENTITY
+🔍 No legacy identity found, creating new identity
+✅ Node identity loaded: 78c0e9ee-e514-4a0d-b877-b58e9ffcb11c
+🔍 Chain ID (effective): 0000000000000000000000000000000000000001
+🔍 Opening persistence store at: data
+🔍 About to read genesis file: crates/genesis.min.json
+🔍 Parsing genesis JSON...
+✅ Genesis file read and parsed
+🔍 Genesis chain ID: 0000000000000000000000000000000000000001
+🔍 Runtime chain ID: 0000000000000000000000000000000000000001
+✅ Genesis chain_id matches runtime
+🔍 Applying genesis...
+✅ Genesis applied
+✅ Preparing runtime config
+✅ Runtime config built: node_id=78c0e9ee-e514-4a0d-b877-b58e9ffcb11c, listen=127.0.0.1:8080
+🔍 Configured peers: []
+✅ Peer service started - current readiness: true
+🔍 Zero-peer mode status: true
+🔍 No tip found, start at 0
+✅ AppState initialized: ready_flag=true, version=0.1.0, git_sha=None
+✅ Router built with /ready, /config, /status, /peers, /_admin endpoints
+🔍 Binding to address: 127.0.0.1:8080
+✅ TCP listener bound on 127.0.0.1:8080
+🚀 Server starting with readiness = true
+🎉 SERVER SUMMARY:
+   • Node ID: 78c0e9ee-e514-4a0d-b877-b58e9ffcb11c
+   • Listening on: 127.0.0.1:8080
+   • Data directory: data
+   • Chain ID: 0000000000000000000000000000000000000001
+   • Version: 0.1.0
+   • Git SHA: None
+   • Ready: true
+   • Configured peers: 0
+   • Mempool: max_len=10000, max_bytes=67108864 (rate: cap=60, per_min=600)
+🚀 Node is ready and listening on 127.0.0.1:8080
+🔍 Final readiness check before server start: true
+🚀 Launching Axum server now...

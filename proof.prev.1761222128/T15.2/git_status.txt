@@ -1,0 +1,91 @@
+ M crates/ledger/Cargo.toml
+ M crates/ledger/src/config.rs
+ M crates/ledger/src/consensus.rs
+ M crates/ledger/src/consensus_sig.rs
+ M crates/ledger/src/lib.rs
+ M crates/ledger/src/mempool.rs
+ M crates/ledger/src/metrics.rs
+ M crates/ledger/src/metrics_shim.rs
+ M crates/ledger/src/tx.rs
+ M crates/ledger/src/verify_cache.rs
+?? .cargo/
+?? .github/
+?? Cargo.lock
+?? Cargo.toml
+?? README/
+?? audit.toml
+?? crates/crypto/
+?? crates/ledger/src/accounts.rs
+?? crates/ledger/src/address.rs
+?? crates/ledger/src/block.rs
+?? crates/ledger/src/consensus_api.rs
+?? crates/ledger/src/persistence.rs
+?? crates/ledger/src/supply.rs
+?? crates/ledger/src/tx_sig.rs
+?? crates/ledger/src/tx_types.rs
+?? crates/ledger/tests/block_assemble.rs
+?? crates/ledger/tests/block_validate_apply.rs
+?? crates/ledger/tests/consensus_single.rs
+?? crates/ledger/tests/consensus_tx_props.rs
+?? crates/ledger/tests/header_preflight.rs
+?? crates/ledger/tests/invariants_nonce.rs
+?? crates/ledger/tests/invariants_supply.rs
+?? crates/ledger/tests/invariants_txroot.rs
+?? crates/ledger/tests/mempool_admit.rs
+?? crates/ledger/tests/metrics_latency_smoke.rs
+?? crates/ledger/tests/persistence_blocks.rs
+?? crates/ledger/tests/persistence_state.rs
+?? crates/ledger/tests/supply_invariant.rs
+?? crates/ledger/tests/support/
+?? crates/ledger/tests/tx_shape.rs
+?? crates/ledger/tests/tx_sign_verify.rs
+?? crates/ledger/tests/tx_stateful.rs
+?? crates/net/
+?? crates/node/
+?? crates/serde/
+?? crates/wallet/
+?? deny.toml
+?? proof/T10/
+?? proof/T11/
+?? proof/T12/
+?? proof/T12_20250907_145338.tgz
+?? proof/T13/
+?? proof/T15.1/
+?? proof/T15.2/
+?? proof/T2/
+?? proof/T3/
+?? proof/T4.2/
+?? proof/T4/
+?? proof/T5.4/bench_rayon_native.txt
+?? proof/T6.1/
+?? proof/T6.1_20250905_185151.tgz
+?? proof/T6.1_20250905_190027.tgz
+?? proof/T6.2a/
+?? proof/T6.2a_20250905_194809.tgz
+?? proof/T6.2b/
+?? proof/T6.2b_20250905_203721.tgz
+?? proof/T6.2b_20250905_204024.tgz
+?? proof/T6.2b_20250905_204053.tgz
+?? proof/T6.2b_20250905_204449.tgz
+?? proof/T6.3/
+?? proof/T6.3_20250905_210342.tgz
+?? proof/T6.3_20250905_210911.tgz
+?? proof/T6.3b/
+?? proof/T6.3b_20250905_211413.tgz
+?? proof/T6.3b_20250905_212045.tgz
+?? proof/T6.3b_20250905_232455.tgz
+?? proof/T6.3b_20250905_233103.tgz
+?? proof/T7/
+?? proof/T7_20250906_001757.tgz
+?? proof/T8/
+?? proof/T8_20250906_010048.tgz
+?? proof/T8_20250906_014805.tgz
+?? proof/T8_20250906_015443.tgz
+?? proof/T8_20250906_015544.tgz
+?? proof/T8_20250906_015841.tgz
+?? proof/T9/
+?? proof/T9_20250906_025938.tgz
+?? proof/t1/
+?? proof/workspace_test.log
+?? scripts/
+?? target/

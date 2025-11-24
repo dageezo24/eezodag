@@ -1,0 +1,12 @@
+
+running 1 test
+Spawned node with PID: 15015
+Spawned node with PID: 15050
+Spawned node with PID: 15085
+Cleaned up datadir: data_test_41349
+Cleaned up datadir: data_test_41709
+Cleaned up datadir: data_test_33135
+test cluster_health_reflects_one_down ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.75s
+

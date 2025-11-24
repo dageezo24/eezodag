@@ -1,0 +1,111 @@
+   Compiling eezo-ledger v0.1.0 (/home/saeed/Block/eezo/crates/ledger)
+warning: unused import: `SecretKey`
+ --> crates/ledger/tests/block_assemble.rs:5:45
+  |
+5 | use pqcrypto_traits::sign::{PublicKey as _, SecretKey as _, DetachedSignature as _};
+  |                                             ^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: `eezo-ledger` (test "block_assemble") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.61s
+     Running unittests src/lib.rs (target/debug/deps/eezo_ledger-b18cffab7c71f5d0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_assemble.rs (target/debug/deps/block_assemble-6bdcc4cbf3c85bce)
+
+running 2 tests
+test block_assembly_deterministic_and_fee_ordered ... ok
+test block_respects_byte_budget ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/cert_window.rs (target/debug/deps/cert_window-ae8228441f917305)
+
+running 1 test
+test cert_window_and_revocation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/domain_sep.rs (target/debug/deps/domain_sep-79792ec91a545509)
+
+running 1 test
+test domain_height_round_binding ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/double_sign.rs (target/debug/deps/double_sign-aff111d310ea49c0)
+
+running 1 test
+test double_sign_evidence_emitted ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mempool_admit.rs (target/debug/deps/mempool_admit-e1c498c665d6f2ca)
+
+running 1 test
+test mempool_admit_happy_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mempool_prop.rs (target/debug/deps/mempool_prop-fc6231d8b23f22f2)
+
+running 1 test
+test oversized_witness_is_rejected ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/sign_verify.rs (target/debug/deps/sign_verify-bb7dc3a084f7a154)
+
+running 1 test
+test sign_and_verify_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supply_invariant.rs (target/debug/deps/supply_invariant-7696e78d6ae36f8f)
+
+running 1 test
+test cap_is_enforced_for_native_and_bridge ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_shape.rs (target/debug/deps/tx_shape-cf9c968618d12528)
+
+running 2 tests
+test tx_shape_ok ... ok
+test tx_shape_rejects_zero_amount ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_sign_verify.rs (target/debug/deps/tx_sign_verify-a8ec01085db89df8)
+
+running 1 test
+test tx_sign_and_verify_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_stateful.rs (target/debug/deps/tx_stateful-9f5eefdcb0ecdedd)
+
+running 3 tests
+test apply_updates_balances_and_nonce_and_burns_fee ... ok
+test rejects_bad_nonce ... ok
+test rejects_insufficient_funds ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/witness.rs (target/debug/deps/witness-7cded2a620ba6fa7)
+
+running 1 test
+test witness_basic_shape_and_contents ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests eezo_ledger
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

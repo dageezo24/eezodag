@@ -1,0 +1,35 @@
+Script started on 2025-09-06 02:27:31+05:30 [TERM="xterm-256color" TTY="/dev/pts/0" COLUMNS="120" LINES="30"]
+[1m[32m    Checking[0m getrandom v0.3.3
+[1m[32m    Checking[0m foldhash v0.1.5
+[1m[32m    Checking[0m equivalent v1.0.2
+[1m[32m    Checking[0m allocator-api2 v0.2.21
+[1m[32m    Checking[0m zeroize v1.8.1
+[1m[32m    Checking[0m serde v1.0.219
+[1m[36m    Building[0m [====================>    ] 109/126: equivalent, getrandom, zeroize, foldhash, allocator-api2, serde     [1m[36m    Building[0m [====================>    ] 110/126: getrandom, zeroize, foldhash, allocator-api2, serde                 [1m[36m    Building[0m [=====================>   ] 111/126: getrandom, zeroize, allocator-api2, serde                           [K[1m[32m    Checking[0m pqcrypto-internals v0.2.11
+[1m[36m    Building[0m [=====================>   ] 112/126: pqcrypto-internals, zeroize, allocator-api2, serde                  [K[1m[32m    Checking[0m cipher v0.4.4
+[1m[36m    Building[0m [=====================>   ] 113/126: pqcrypto-internals, cipher, allocator-api2, serde                   [K[1m[32m    Checking[0m pqcrypto-mlkem v0.1.1
+[1m[32m    Checking[0m pqcrypto-mldsa v0.1.2
+[1m[36m    Building[0m [=====================>   ] 114/126: pqcrypto-mlkem, cipher, allocator-api2, pqcrypto-mldsa, serde       [1m[36m    Building[0m [=====================>   ] 115/126: cipher, allocator-api2, pqcrypto-mldsa, serde                       [K[1m[32m    Checking[0m hashbrown v0.15.5
+[1m[36m    Building[0m [======================>  ] 116/126: cipher, pqcrypto-mldsa, serde, hashbrown                            [K[1m[32m    Checking[0m chacha20 v0.9.1
+[1m[36m    Building[0m [======================>  ] 117/126: chacha20, pqcrypto-mldsa, serde, hashbrown                          [1m[36m    Building[0m [======================>  ] 118/126: chacha20, serde, hashbrown                                          [K[1m[32m    Checking[0m chacha20poly1305 v0.10.1
+[1m[36m    Building[0m [======================>  ] 119/126: serde, hashbrown, chacha20poly1305                                  [1m[36m    Building[0m [======================>  ] 120/126: serde, hashbrown                                                    [K[1m[32m    Checking[0m lru v0.12.5
+[1m[36m    Building[0m [=======================> ] 121/126: lru, serde                                                          [1m[36m    Building[0m [=======================> ] 122/126: serde                                                               [K[1m[32m    Checking[0m bincode v1.3.3
+[1m[32m    Checking[0m eezo-crypto v0.1.0 (/home/saeed/Block/eezo/crates/crypto)
+[1m[36m    Building[0m [=======================> ] 123/126: bincode, eezo-crypto                                                [1m[36m    Building[0m [=======================> ] 124/126: bincode                                                             [K[1m[32m    Checking[0m eezo-ledger v0.1.0 (/home/saeed/Block/eezo/crates/ledger)
+[1m[36m    Building[0m [=======================> ] 125/126: eezo-ledger                                                         [K[0m[1m[38;5;9merror[E0432][0m[0m[1m: unresolved import `pqcrypto_mldsa::mldsa44::verify_detached`[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcrates/ledger/src/block.rs:305:39[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m305[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        use pqcrypto_mldsa::mldsa44::{verify_detached, DetachedSignature, PublicKey};[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m                                       [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^[0m[0m [0m[0m[1m[38;5;9mno `verify_detached` in `mldsa44`[0m
+
+[1m[36m    Building[0m [=======================> ] 125/126: eezo-ledger                                                         [K[0m[1m[38;5;9merror[E0599][0m[0m[1m: no method named `seen_push_block` found for reference `&verify_cache::VerifyCache` in the current scope[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcrates/ledger/src/block.rs:297:14[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m297[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        if c.seen_push_block(h) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m              [0m[0m[1m[38;5;9m^^^^^^^^^^^^^^^[0m[0m [0m[0m[1m[38;5;9mmethod not found in `&verify_cache::VerifyCache`[0m
+
+[1m[36m    Building[0m [=======================> ] 125/126: eezo-ledger                                                         [K[0m[1mSome errors have detailed explanations: E0432, E0599.[0m
+[0m[1mFor more information about an error, try `rustc --explain E0432`.[0m
+[1m[36m    Building[0m [=======================> ] 125/126: eezo-ledger                                                         [K[1m[31merror[0m[1m:[0m could not compile `eezo-ledger` (lib) due to 2 previous errors
+
+Script done on 2025-09-06 02:27:34+05:30 [COMMAND_EXIT_CODE="101"]

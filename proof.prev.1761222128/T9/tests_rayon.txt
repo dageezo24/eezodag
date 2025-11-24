@@ -1,0 +1,118 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs (target/debug/deps/eezo_ledger-bfb6b5e0b196813c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/block_assemble.rs (target/debug/deps/block_assemble-bcc99e686c0fe540)
+
+running 2 tests
+test block_assembly_deterministic_and_fee_ordered ... ok
+test block_respects_byte_budget ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/block_validate_apply.rs (target/debug/deps/block_validate_apply-5013f7edb83df4bd)
+
+running 3 tests
+test block_rejects_header_mismatch ... ok
+test block_rejects_bad_sig ... ok
+test block_validate_and_apply_happy_path ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cert_window.rs (target/debug/deps/cert_window-7e2aaed5f0751bee)
+
+running 1 test
+test cert_window_and_revocation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/domain_sep.rs (target/debug/deps/domain_sep-88f2c62284bc01c4)
+
+running 1 test
+test domain_height_round_binding ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/double_sign.rs (target/debug/deps/double_sign-bfcabf5da309fcf5)
+
+running 1 test
+test double_sign_evidence_emitted ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/header_preflight.rs (target/debug/deps/header_preflight-e6d5009266070b3e)
+
+running 2 tests
+test header_happy_path_and_replay ... ok
+test header_bad_sig_and_hash_mismatch ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mempool_admit.rs (target/debug/deps/mempool_admit-002ac589983becff)
+
+running 1 test
+test mempool_admit_happy_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mempool_prop.rs (target/debug/deps/mempool_prop-d5abf72b737d888e)
+
+running 1 test
+test oversized_witness_is_rejected ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/sign_verify.rs (target/debug/deps/sign_verify-2959855b7d77bdf7)
+
+running 1 test
+test sign_and_verify_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/supply_invariant.rs (target/debug/deps/supply_invariant-338d86c981757126)
+
+running 1 test
+test cap_is_enforced_for_native_and_bridge ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_shape.rs (target/debug/deps/tx_shape-855743b244d049bf)
+
+running 2 tests
+test tx_shape_rejects_zero_amount ... ok
+test tx_shape_ok ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_sign_verify.rs (target/debug/deps/tx_sign_verify-d02a4479ca53d9bb)
+
+running 1 test
+test tx_sign_and_verify_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tx_stateful.rs (target/debug/deps/tx_stateful-d1807bd51316c8e3)
+
+running 3 tests
+test rejects_bad_nonce ... ok
+test rejects_insufficient_funds ... ok
+test apply_updates_balances_and_nonce_and_burns_fee ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/witness.rs (target/debug/deps/witness-36bf98474ae9e1e2)
+
+running 1 test
+test witness_basic_shape_and_contents ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests eezo_ledger
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
