@@ -70,6 +70,25 @@ lazy_static! {
         "Total payload request timeouts",
         REGISTRY
     ).unwrap();
+
+    /// Equivocations detected (A15)
+    pub static ref DAG_EQUIVOCATIONS_TOTAL: IntCounter = register_int_counter_with_registry!(
+        "eezo_dag_equivocations_total",
+        "Total equivocations detected (same author+round)",
+        REGISTRY
+    ).unwrap();
+}
+
+/// Helper function to increment vertex stored counter
+#[cfg(feature = "metrics")]
+pub fn dag_vertex_stored() {
+    DAG_VERTICES_TOTAL.inc();
+}
+
+/// Helper function to increment equivocation counter
+#[cfg(feature = "metrics")]
+pub fn dag_equivocation_detected() {
+    DAG_EQUIVOCATIONS_TOTAL.inc();
 }
 
 /// Register all metrics (call once at startup)
@@ -84,7 +103,15 @@ pub fn register_metrics() {
     lazy_static::initialize(&DA_CACHE_SIZE);
     lazy_static::initialize(&DA_REQUESTS_TOTAL);
     lazy_static::initialize(&DA_TIMEOUTS_TOTAL);
+    lazy_static::initialize(&DAG_EQUIVOCATIONS_TOTAL);
 }
+
+/// No-op stubs when metrics are disabled
+#[cfg(not(feature = "metrics"))]
+pub fn dag_vertex_stored() {}
+
+#[cfg(not(feature = "metrics"))]
+pub fn dag_equivocation_detected() {}
 
 /// No-op stubs when metrics are disabled
 #[cfg(not(feature = "metrics"))]

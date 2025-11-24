@@ -5,12 +5,29 @@
 //! - Parent dependency tracking
 //! - Ready-round queries
 //! - Garbage collection above committed rounds
+//! - Equivocation detection (A15)
 
-use crate::types::{DagNode, Round, VertexId};
+use crate::types::{DagNode, Round, VertexId, AuthorId};
 use dashmap::DashMap;
 use parking_lot::RwLock;
 use std::collections::HashSet;
 use std::sync::Arc;
+
+/// Result of equivocation check
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EquivocationResult {
+    /// No conflict - accept the vertex
+    Accept,
+    
+    /// New vertex ID is larger - reject it
+    Reject { existing: VertexId },
+    
+    /// Multiple vertices detected from same (author, round)
+    Equivocation {
+        existing: VertexId,
+        rejected: VertexId,
+    },
+}
 
 /// DagStore: Thread-safe, deterministic storage for DAG vertices.
 ///
@@ -18,6 +35,7 @@ use std::sync::Arc;
 /// - Deterministic: Same sequence of puts produces same state
 /// - Never drops uncommitted nodes
 /// - GC only above the last committed round
+/// - Equivocation detection: same (author, round) → keep smallest ID
 /// - Thread-safe via DashMap for concurrent access
 #[derive(Clone)]
 pub struct DagStore {
@@ -30,6 +48,10 @@ pub struct DagStore {
     
     /// Track the highest committed round for GC
     committed_round: Arc<RwLock<Option<Round>>>,
+    
+    /// Equivocation tracking: (AuthorId, Round) -> VertexId
+    /// Used to detect when same author produces multiple vertices in same round
+    author_round_map: Arc<DashMap<(AuthorId, Round), VertexId>>,
 }
 
 impl DagStore {
@@ -39,23 +61,120 @@ impl DagStore {
             nodes: Arc::new(DashMap::new()),
             by_round: Arc::new(DashMap::new()),
             committed_round: Arc::new(RwLock::new(None)),
+            author_round_map: Arc::new(DashMap::new()),
         }
     }
 
-    /// Store a DAG node.
+    /// Check for equivocation before accepting a vertex.
+    /// 
+    /// Rule: If the same author produces multiple vertices in the same round,
+    /// keep only the lexicographically smallest vertex ID.
+    /// 
+    /// Returns:
+    /// - `Accept` if no conflict or this is the first vertex from this author/round
+    /// - `Reject` if an existing vertex has smaller ID
+    /// - `Equivocation` if this causes an equivocation (existing has larger ID)
+    pub fn check_equivocation(&self, node: &DagNode) -> EquivocationResult {
+        let key = (node.author, node.round);
+        
+        if let Some(existing_entry) = self.author_round_map.get(&key) {
+            let existing_id = *existing_entry;
+            
+            // Compare lexicographically (by bytes)
+            if node.id.0 < existing_id.0 {
+                // New vertex has smaller ID - it should replace existing
+                EquivocationResult::Equivocation {
+                    existing: existing_id,
+                    rejected: node.id,
+                }
+            } else if node.id.0 > existing_id.0 {
+                // Existing vertex has smaller ID - reject new one
+                EquivocationResult::Reject {
+                    existing: existing_id,
+                }
+            } else {
+                // Same ID - duplicate, treat as accept (idempotent)
+                EquivocationResult::Accept
+            }
+        } else {
+            // No existing vertex from this author/round
+            EquivocationResult::Accept
+        }
+    }
+
+    /// Store a DAG node with equivocation detection.
     /// MUST be deterministic: same node inserted produces same state.
-    pub fn put_node(&mut self, node: &DagNode) {
+    /// 
+    /// If equivocation is detected, the vertex with the lexicographically 
+    /// smallest ID is kept.
+    pub fn put_node(&mut self, node: &DagNode) -> EquivocationResult {
         let id = node.id;
         let round = node.round;
+        let key = (node.author, node.round);
         
-        // Insert into main storage
-        self.nodes.insert(id, node.clone());
+        // Check for equivocation
+        let result = self.check_equivocation(node);
         
-        // Update round index
-        self.by_round
-            .entry(round)
-            .or_insert_with(HashSet::new)
-            .insert(id);
+        match result {
+            EquivocationResult::Accept => {
+                // Insert into main storage
+                self.nodes.insert(id, node.clone());
+                
+                // Update round index
+                self.by_round
+                    .entry(round)
+                    .or_insert_with(HashSet::new)
+                    .insert(id);
+                
+                // Track in author_round_map
+                self.author_round_map.insert(key, id);
+                
+                #[cfg(feature = "metrics")]
+                crate::metrics::dag_vertex_stored();
+            }
+            EquivocationResult::Reject { existing } => {
+                // Reject - existing vertex has smaller ID
+                log::warn!(
+                    "Rejecting vertex {:?} from {:?} round {}: existing {:?} has smaller ID",
+                    id, node.author, round.0, existing
+                );
+                
+                #[cfg(feature = "metrics")]
+                crate::metrics::dag_equivocation_detected();
+            }
+            EquivocationResult::Equivocation { existing, rejected: _ } => {
+                // Equivocation detected - new vertex has smaller ID
+                // Remove existing and insert new one
+                log::warn!(
+                    "Equivocation from {:?} round {}: replacing {:?} with {:?}",
+                    node.author, round.0, existing, id
+                );
+                
+                // Remove existing vertex
+                self.nodes.remove(&existing);
+                if let Some(mut round_set) = self.by_round.get_mut(&round) {
+                    round_set.remove(&existing);
+                }
+                
+                // Insert new vertex
+                self.nodes.insert(id, node.clone());
+                self.by_round
+                    .entry(round)
+                    .or_insert_with(HashSet::new)
+                    .insert(id);
+                
+                // Update author_round_map
+                self.author_round_map.insert(key, id);
+                
+                #[cfg(feature = "metrics")]
+                {
+                    crate::metrics::dag_equivocation_detected();
+                    crate::metrics::dag_vertex_stored();
+                }
+            }
+        }
+        
+        result
     }
 
     /// Check if a node exists in the store
@@ -324,5 +443,98 @@ mod tests {
         // Should be sorted by VertexId
         assert!(ready[0].id.0 <= ready[1].id.0);
         assert!(ready[1].id.0 <= ready[2].id.0);
+    }
+
+    /// A15 requirement: Test equivocation detection
+    #[test]
+    fn equivocation_detected_ok() {
+        let mut store = DagStore::new();
+        let author = AuthorId([42u8; 32]);
+        let round = Round(5);
+        
+        // Create two different vertices from same author in same round
+        // vertex1 has smaller ID (all zeros except last byte = 1)
+        let mut vertex1_id = [0u8; 32];
+        vertex1_id[31] = 1;
+        let vertex1 = DagNode {
+            id: VertexId(vertex1_id),
+            round,
+            parents: vec![],
+            payload_digest: PayloadId([10u8; 32]),
+            author,
+            ts: 1000,
+        };
+        
+        // vertex2 has larger ID (all zeros except last byte = 2)
+        let mut vertex2_id = [0u8; 32];
+        vertex2_id[31] = 2;
+        let vertex2 = DagNode {
+            id: VertexId(vertex2_id),
+            round,
+            parents: vec![],
+            payload_digest: PayloadId([20u8; 32]),
+            author,
+            ts: 1001,
+        };
+        
+        // Insert vertex2 first (larger ID)
+        let result1 = store.put_node(&vertex2);
+        assert_eq!(result1, EquivocationResult::Accept);
+        assert!(store.have_node(&vertex2.id));
+        
+        // Try to insert vertex1 (smaller ID) - should cause equivocation
+        let result2 = store.put_node(&vertex1);
+        match result2 {
+            EquivocationResult::Equivocation { existing, rejected } => {
+                assert_eq!(existing, vertex2.id);
+                assert_eq!(rejected, vertex1.id);
+            }
+            _ => panic!("Expected Equivocation result"),
+        }
+        
+        // vertex1 (smaller ID) should now be in store
+        assert!(store.have_node(&vertex1.id));
+        // vertex2 (larger ID) should be removed
+        assert!(!store.have_node(&vertex2.id));
+        
+        // Try to insert vertex2 again - should be rejected
+        let result3 = store.put_node(&vertex2);
+        match result3 {
+            EquivocationResult::Reject { existing } => {
+                assert_eq!(existing, vertex1.id);
+            }
+            _ => panic!("Expected Reject result"),
+        }
+        
+        // vertex1 should still be in store
+        assert!(store.have_node(&vertex1.id));
+        // vertex2 should still not be in store
+        assert!(!store.have_node(&vertex2.id));
+        
+        // Verify final ordering still produces identical result
+        let ready = store.get_ready_round(round);
+        assert_eq!(ready.len(), 1);
+        assert_eq!(ready[0].id, vertex1.id);
+        
+        println!("✅ equivocation_detected_ok: Equivocation detection validated");
+        println!("   - Lexicographically smallest ID kept: {:?}", vertex1.id);
+        println!("   - Larger ID rejected: {:?}", vertex2.id);
+        println!("   - Final ordering deterministic and consistent");
+    }
+
+    #[test]
+    fn test_equivocation_same_id_idempotent() {
+        let mut store = DagStore::new();
+        let node = make_test_node(1, vec![], 42);
+        
+        // Insert same node twice
+        let result1 = store.put_node(&node);
+        assert_eq!(result1, EquivocationResult::Accept);
+        
+        let result2 = store.put_node(&node);
+        assert_eq!(result2, EquivocationResult::Accept); // Idempotent
+        
+        // Should only have one copy
+        assert_eq!(store.node_count(), 1);
     }
 }

@@ -151,20 +151,20 @@ mod tests {
         
         let mut store = DagStore::new();
         
-        // Add nodes from same author
+        // Add node from author 1
         let n1 = make_test_node(1, vec![], 1, 1);
-        let n2 = make_test_node(1, vec![], 1, 2);
         store.put_node(&n1);
-        store.put_node(&n2);
         
         // Should NOT order (only 1 author)
         assert!(engine.try_order_round(&store, Round(1)).is_none());
         
-        // Add node from different author
-        let n3 = make_test_node(1, vec![], 2, 3);
+        // Add nodes from author 2 and 3
+        let n2 = make_test_node(1, vec![], 2, 2);
+        let n3 = make_test_node(1, vec![], 3, 3);
+        store.put_node(&n2);
         store.put_node(&n3);
         
-        // Now should order (2 authors)
+        // Now should order (3 distinct authors)
         let bundle = engine.try_order_round(&store, Round(1));
         assert!(bundle.is_some());
         assert_eq!(bundle.unwrap().vertices.len(), 3);
