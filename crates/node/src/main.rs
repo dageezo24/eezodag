@@ -47,8 +47,9 @@ use clap::Parser;
 use eezo_ledger::{Block, BlockHeader};
 #[cfg(feature = "persistence")]
 use eezo_ledger::{Supply, StateSnapshot};
-#[cfg(feature = "pq44-runtime")]
-use eezo_ledger::consensus::{SingleNode, SingleNodeCfg};
+// A20-A21: HotStuff removed - SingleNode/SingleNodeCfg deleted
+// #[cfg(feature = "pq44-runtime")]
+// use eezo_ledger::consensus::{SingleNode, SingleNodeCfg};
 #[cfg(feature = "pq44-runtime")]
 use eezo_ledger::{TxCore, SignedTx as LedgerSignedTx};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -996,28 +997,28 @@ async fn post_tx(
             sig: sig_bytes,
         };
 
-        // 5) Hand off to the consensus core (SingleNode::submit_signed_tx)
-        let Some(core_runner) = &state.core_runner else {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({"error": "consensus core not available"})),
-            );
-        };
+        // A21-A22: HotStuff removed - submit directly to mempool (DAG will pull via peek_by_bytes)
+        // let Some(core_runner) = &state.core_runner else {
+        //     return (
+        //         StatusCode::SERVICE_UNAVAILABLE,
+        //         Json(serde_json::json!({"error": "consensus core not available"})),
+        //     );
+        // };
 
-        // Submit transaction and update mempool metrics
-        core_runner
-            .with_node(|node| {
-                let _ = node.submit_signed_tx(stx);
+        // Submit transaction to mempool
+        {
+            // A21-A22: Use SharedMempool API which handles locking internally
+            let ip = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
+            let tx_hash = eezo_ledger::tx_hash(&stx);
+            let tx_bytes = bincode::serialize(&stx).unwrap_or_default();
+            let _ = state.mempool.submit(ip, tx_hash, tx_bytes).await;
                 
-                #[cfg(feature = "metrics")]
-                {
-                    let mempool_len = node.mempool.len();
-                    let mempool_bytes = node.mempool.bytes_used();
-                    crate::metrics::EEZO_MEMPOOL_LEN.set(mempool_len as i64);
-                    crate::metrics::EEZO_MEMPOOL_BYTES.set(mempool_bytes as i64);
-                }
-            })
-            .await;
+            #[cfg(feature = "metrics")]
+            {
+                let mempool_len = state.mempool.len().await;
+                crate::metrics::EEZO_MEMPOOL_LEN.set(mempool_len as i64);
+            }
+        }
 
         // For now we just return the hash; metrics are driven by the ledger path.
         return (
@@ -1161,29 +1162,31 @@ async fn post_tx_batch(
             parsed.push(eezo_ledger::SignedTx { core, pubkey: pubkey_bytes, sig: sig_bytes });
         }
 
-        // Submit all to the core in one lock pass; update mempool metrics once.
-        let Some(core_runner) = &state.core_runner else {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({"error":"consensus core not available"})),
-            );
-        };
+        // A21-A22: HotStuff removed - submit directly to mempool
+        // let Some(core_runner) = &state.core_runner else {
+        //     return (
+        //         StatusCode::SERVICE_UNAVAILABLE,
+        //         Json(serde_json::json!({"error":"consensus core not available"})),
+        //     );
+        // };
 
         let mut accepted: usize = 0;
-        core_runner.with_node(|node| {
+        {
+            // A21-A22: Use SharedMempool API which handles locking internally
+            let ip = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
             for stx in parsed {
+                let tx_hash = eezo_ledger::tx_hash(&stx);
+                let tx_bytes = bincode::serialize(&stx).unwrap_or_default();
                 // ignore per-tx error here; inclusion/rejection is decided downstream
-                let _ = node.submit_signed_tx(stx);
+                let _ = state.mempool.submit(ip, tx_hash, tx_bytes).await;
                 accepted += 1;
             }
             #[cfg(feature = "metrics")]
             {
-                let mempool_len = node.mempool.len();
-                let mempool_bytes = node.mempool.bytes_used();
+                let mempool_len = state.mempool.len().await;
                 crate::metrics::EEZO_MEMPOOL_LEN.set(mempool_len as i64);
-                crate::metrics::EEZO_MEMPOOL_BYTES.set(mempool_bytes as i64);
             }
-        }).await;
+        }
 
         return (
             StatusCode::OK,
@@ -1288,26 +1291,26 @@ async fn get_account(
         }
     };
 
-    // On pq44-runtime, prefer the ledger as the source of truth
-    #[cfg(feature = "pq44-runtime")]
-    {
-        if let Some(core_runner) = &state.core_runner {
-            let (bal, nonce) = core_runner
-                .with_node(|node| {
-                    let acct = node.accounts.get(&ledger_addr);
-                    (acct.balance, acct.nonce)
-                })
-                .await;
+    // A21-A22: HotStuff removed - use node-level accounts directly
+    // #[cfg(feature = "pq44-runtime")]
+    // {
+    //     if let Some(core_runner) = &state.core_runner {
+    //         let (bal, nonce) = core_runner
+    //             .with_node(|node| {
+    //                 let acct = node.accounts.get(&ledger_addr);
+    //                 (acct.balance, acct.nonce)
+    //             })
+    //             .await;
+    //
+    //         let view = AccountView {
+    //             balance: bal.to_string(),
+    //             nonce: nonce.to_string(),
+    //         };
+    //         return (StatusCode::OK, Json(serde_json::json!(view)));
+    //     }
+    // }
 
-            let view = AccountView {
-                balance: bal.to_string(),
-                nonce: nonce.to_string(),
-            };
-            return (StatusCode::OK, Json(serde_json::json!(view)));
-        }
-    }
-
-    // Fallback: node-level accounts (non-pq44-runtime or if core_runner not available)
+    // Use node-level accounts
     let normalized_addr = format!("0x{}", hex::encode(ledger_addr.as_bytes()));
     let (bal, nonce) = state.accounts.get(&normalized_addr).await;
     let view = AccountView {
@@ -1349,20 +1352,20 @@ async fn post_faucet(
         }
     };
 
-    // For pq44-runtime: credit the real ledger accounts (used by tx validation)
-    #[cfg(feature = "pq44-runtime")]
-    {
-        if let Some(core_runner) = &state.core_runner {
-            let addr_copy = ledger_addr;
-            core_runner
-                .with_node(move |node| {
-                    node.dev_faucet_credit(addr_copy, amount as u128);
-                })
-                .await;
-        }
-    }
+    // A21-A22: HotStuff removed - use node-level accounts only
+    // #[cfg(feature = "pq44-runtime")]
+    // {
+    //     if let Some(core_runner) = &state.core_runner {
+    //         let addr_copy = ledger_addr;
+    //         core_runner
+    //             .with_node(move |node| {
+    //                 node.dev_faucet_credit(addr_copy, amount as u128);
+    //             })
+    //             .await;
+    //     }
+    // }
 
-    // Also update node-level accounts for backward compatibility with /account endpoint
+    // Update node-level accounts
     let normalized_addr = format!("0x{}", hex::encode(ledger_addr.as_bytes()));
     state.accounts.mint(&normalized_addr, amount).await;
     let (bal, nonce) = state.accounts.get(&normalized_addr).await;
@@ -1404,21 +1407,16 @@ async fn post_vote(
         crate::consensus_runner::testing_sign_bytes(v.view, block, v.validator)
     };
 
-    // Build a Vote and submit to the runner
-    let vote = Vote::new(ViewId(v.view), BlockId(block), ValidatorId(v.validator), sig);
-    if let Some(qc) = state.core_runner.submit(vote) {
-        // store latest QC
-        {
-            let mut guard = state.last_qc.lock().await;
-            *guard = Some(qc.clone());
-        }
-        // return a compact projection (no reliance on internal accessors)
-        return (
-            StatusCode::OK,
-            axum::Json(serde_json::json!({"ok": true, "qc_debug": format!("{qc:?}")}))
-        );
-    }
-    (StatusCode::OK, axum::Json(serde_json::json!({"ok": true})))
+    // A21-A22: HotStuff removed - vote/QC logic deleted
+    // let vote = Vote::new(ViewId(v.view), BlockId(block), ValidatorId(v.validator), sig);
+    // if let Some(qc) = state.core_runner.submit(vote) {
+    //     // store latest QC
+    //     {
+    //         let mut guard = state.last_qc.lock().await;
+    //         *guard = Some(qc.clone());
+    //     }
+    //     // return a compact projection (no reliance on internal accessors)
+    (StatusCode::SERVICE_UNAVAILABLE, axum::Json(serde_json::json!({"error": "HotStuff voting removed - DAG consensus only"})))
 }
 
 // ── T36.2: GET /consensus/qc — read the most recent QC (if any)
@@ -2478,16 +2476,16 @@ async fn main() -> anyhow::Result<()> {
     // consensus_runner::start_single_node_consensus(chain_id, certs)
     // };
 
-    // ── T36.2: Start the consensus-core runner in testing mode and a QC holder
-    #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
-    let core_runner = {
-        log::info!("T36: Starting consensus-core runner (testing mode)");
-        // Committee size placeholder = 4 (matches reducer/tests); adjust later as needed.
-        let runner = crate::consensus_runner::start_core_consensus_for_testing(4);
-        std::sync::Arc::new(runner)
-    };
-    #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
-    let last_qc = std::sync::Arc::new(tokio::sync::Mutex::new(None));
+    // A21-A22: HotStuff removed - consensus_runner deleted
+    // #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
+    // let core_runner = {
+    //     log::info!("T36: Starting consensus-core runner (testing mode)");
+    //     // Committee size placeholder = 4 (matches reducer/tests); adjust later as needed.
+    //     let runner = crate::consensus_runner::start_core_consensus_for_testing(4);
+    //     std::sync::Arc::new(runner)
+    // };
+    // #[cfg(all(feature = "consensus-core-adapter", feature = "consensus-core-testing", not(feature = "pq44-runtime")))]
+    // let last_qc = std::sync::Arc::new(tokio::sync::Mutex::new(None));
     #[cfg(all(feature = "metrics", feature = "pq44-runtime"))]
     crate::metrics::register_ledger_consensus_metrics();
     let metrics_on = env_bool("EEZO_METRICS", false);
@@ -2761,7 +2759,8 @@ async fn main() -> anyhow::Result<()> {
     );
     
     // Spawn DAG runner
-    let checkpoint_dir = Some(resolve_checkpoint_path(Some(&std::path::PathBuf::from(cfg.datadir.clone()))));
+    // A21-A22: Simplified checkpoint path
+    let checkpoint_dir = Some(std::path::PathBuf::from(&cfg.datadir).join("checkpoints"));
     let dag_runner_handle = dag_runner::DagRunnerHandle::spawn(
         100, // 100ms tick interval
         dag_store_arc.clone(),
@@ -3688,13 +3687,12 @@ async fn main() -> anyhow::Result<()> {
         .with_graceful_shutdown(async move {  // <-- Add `move` here
             shutdown_signal.await;
 
-            // Stop consensus runner if it exists
-            #[cfg(feature = "pq44-runtime")]
-            if let Some(r) = state.core_runner.clone() {
-                log::info!("stopping consensus runner...");
-    
-                r.stop().await;
-                log::info!("consensus runner stopped");
+            // A21-A22: Stop DAG runner if it exists
+            if let Some(r) = state.dag_runner.clone() {
+                log::info!("stopping DAG runner...");
+                r.stop();
+                r.join().await;
+                log::info!("DAG runner stopped");
             }
 
             // Add a small delay to ensure cleanup completes

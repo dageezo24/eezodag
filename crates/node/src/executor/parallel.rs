@@ -18,7 +18,8 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use rayon::prelude::*;
 use smallvec::SmallVec;
 
-use eezo_ledger::{ConsensusError, SignedTx, SingleNode};
+// A21-A22: HotStuff removed - ConsensusError, SingleNode deleted
+use eezo_ledger::SignedTx;
 use eezo_ledger::Block;
 use crate::executor::{ExecInput, ExecOutcome, Executor};
 use eezo_ledger::tx::{Access, AccessTarget};
@@ -137,7 +138,7 @@ fn fill_used_for_wave<'a>(wave: &[&'a PreparedTx<'a>], used: &mut HashSet<Access
             used.insert(a.target);
         }
     }
-}
+} // impl Executor for ParallelExecutor
 
 /// Try to move a **non-conflicting prefix** of `next_wave` into `curr_wave`.
 /// Preserves order and determinism. Returns how many txs were moved.
@@ -305,6 +306,7 @@ impl ParallelExecutor {
     }
 }
 
+// A21-A22: ParallelExecutor still implements legacy Executor trait (will be removed in Block-STM migration)
 impl Executor for ParallelExecutor {
     fn execute_block(
         &self,

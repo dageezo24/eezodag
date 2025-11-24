@@ -77,7 +77,7 @@ impl DagRunnerHandle {
                     match shim.process_bundle(bundle.clone(), prev_hash).await {
                         Ok(block) => {
                             block_height += 1;
-                            prev_hash = block.header.block_hash();
+                            prev_hash = block.header.hash(); // A21-A22: use hash() instead of block_hash()
 
                             log::info!(
                                 "DagRunner: finalized block height={} round={} txs={}",
@@ -88,9 +88,12 @@ impl DagRunnerHandle {
 
                             // Emit checkpoint if needed
                             #[cfg(feature = "checkpoints")]
-                            if is_checkpoint_height(block_height) {
-                                if let Some(ref dir) = checkpoint_dir {
-                                    emit_checkpoint(&block, block_height, dir);
+                            {
+                                const CHECKPOINT_INTERVAL: u64 = 2048; // T54.1.2 A21-A22
+                                if is_checkpoint_height(block_height, CHECKPOINT_INTERVAL) {
+                                    if let Some(ref dir) = checkpoint_dir {
+                                        emit_checkpoint(&block, block_height, dir);
+                                    }
                                 }
                             }
 
@@ -141,23 +144,24 @@ impl DagRunnerHandle {
 /// Emit checkpoint for a finalized block
 #[cfg(feature = "checkpoints")]
 fn emit_checkpoint(block: &Block, height: u64, dir: &std::path::Path) {
-    let bridge_header = BridgeHeader {
+    // A21-A22: Updated to use new BridgeHeader fields
+    let bridge_header = BridgeHeader::new(
         height,
-        state_root: block.header.state_root,
-        block_hash: block.header.block_hash(),
-        #[cfg(feature = "pq44-runtime")]
-        qc_hash: block.header.qc_hash,
-        timestamp: block.header.timestamp,
-    };
+        block.header.hash(),           // header_hash (not block_hash)
+        [0u8; 32],                      // state_root_v2 (TODO: compute from state)
+        block.header.tx_root,           // tx_root_v2
+        block.header.timestamp_ms / 1000, // timestamp (convert ms to secs)
+        2,                              // finality_depth (DAG-BFT: 2 rounds for safety)
+    );
 
-    match write_checkpoint_json_default(&bridge_header, dir) {
+    match write_checkpoint_json_default(&bridge_header) {
         Ok(_) => {
             log::info!("DagRunner: emitted checkpoint height={}", height);
             
             #[cfg(feature = "metrics")]
             {
                 bridge_emitted_inc();
-                bridge_latest_set(height as i64);
+                crate::metrics::bridge_latest_set(height);
             }
         }
         Err(e) => {
