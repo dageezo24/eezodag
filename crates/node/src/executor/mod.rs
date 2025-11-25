@@ -15,4 +15,4 @@ pub mod stm;
 pub use types::{Executor, ExecInput, ExecOutcome, ExecCtx};
 pub use single::SingleExecutor;
 pub use parallel::ParallelExecutor;
-pub use stm::apply_block_stm;
+pub use stm::{apply_block_stm, apply_block_stm_async};

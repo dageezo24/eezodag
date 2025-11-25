@@ -1108,3 +1108,48 @@ pub static EEZO_SIGPOOL_ACTIVE_THREADS: Lazy<IntGauge> = Lazy::new(|| {
     )
     .unwrap()
 });
+
+// -----------------------------------------------------------------------------
+// T54.1.4 — DAG metrics (vertex production, ordering)
+// -----------------------------------------------------------------------------
+#[cfg(feature = "metrics")]
+pub static EEZO_DAG_VERTICES_PRODUCED: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_dag_vertices_produced",
+        "Total DAG vertices produced by this node"
+    )
+    .unwrap()
+});
+
+#[cfg(feature = "metrics")]
+pub static EEZO_DAG_COMMITTED_VERTICES: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_dag_committed_vertices",
+        "Total DAG vertices committed after ordering"
+    )
+    .unwrap()
+});
+
+#[cfg(feature = "metrics")]
+pub static EEZO_DAG_TXS_IN_PAYLOAD: Lazy<Histogram> = Lazy::new(|| {
+    register_histogram!(
+        "eezo_dag_txs_in_payload",
+        "Histogram of transaction counts per DAG payload"
+    )
+    .unwrap()
+});
+
+// NOTE: eezo_txs_included_total is already defined in eezo_ledger::metrics::TXS_INCLUDED_TOTAL
+// Re-export it here for convenience in dag_runner
+#[cfg(feature = "metrics")]
+pub use eezo_ledger::metrics::TXS_INCLUDED_TOTAL as EEZO_TXS_INCLUDED_TOTAL;
+
+/// Eagerly register DAG metrics so they appear on /metrics immediately.
+#[cfg(feature = "metrics")]
+pub fn register_dag_metrics() {
+    let _ = &*EEZO_DAG_VERTICES_PRODUCED;
+    let _ = &*EEZO_DAG_COMMITTED_VERTICES;
+    let _ = &*EEZO_DAG_TXS_IN_PAYLOAD;
+    // TXS_INCLUDED_TOTAL is registered in eezo_ledger::metrics
+    let _ = &*eezo_ledger::metrics::TXS_INCLUDED_TOTAL;
+}

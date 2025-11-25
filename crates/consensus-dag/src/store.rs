@@ -107,7 +107,9 @@ impl DagStore {
     /// 
     /// If equivocation is detected, the vertex with the lexicographically 
     /// smallest ID is kept.
-    pub fn put_node(&mut self, node: &DagNode) -> EquivocationResult {
+    /// 
+    /// NOTE: Uses interior mutability (DashMap) so &self is sufficient.
+    pub fn put_node(&self, node: &DagNode) -> EquivocationResult {
         let id = node.id;
         let round = node.round;
         let key = (node.author, node.round);
@@ -254,7 +256,8 @@ impl DagStore {
     /// - Must be deterministic
     ///
     /// Typically called after a round is finalized and applied to ledger.
-    pub fn gc(&mut self, committed_round: Round) {
+    /// NOTE: Uses interior mutability (DashMap) so &self is sufficient.
+    pub fn gc(&self, committed_round: Round) {
         // Update the committed round tracker
         {
             let mut cr = self.committed_round.write();

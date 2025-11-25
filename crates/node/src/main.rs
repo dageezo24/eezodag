@@ -528,6 +528,20 @@ fn env_u16(var: &str, default_v: u16) -> u16 {
         .unwrap_or(default_v)
 }
 
+// 1) Add a dev “from” helper
+// choose a dev "from" address for unsigned /tx
+fn dev_from_addr() -> eezo_ledger::Address {
+    // prefer explicit override
+    if let Ok(s) = env::var("EEZO_DEV_FROM") {
+        if let Some(a) = crate::addr::parse_account_addr(&s) {
+            return a;
+        }
+    }
+    // default: zero address, which you funded via faucet in your test
+    crate::addr::parse_account_addr("0x0000000000000000000000000000000000000000")
+        .unwrap_or_default()
+}
+
 #[cfg(feature = "pq44-runtime")]
 fn env_u64(var: &str, default_v: u64) -> u64 {
     env::var(var)
@@ -732,9 +746,9 @@ struct AppState {
     peers: PeerMap,
     peer_svc: peers::PeerService,
     config_file_path: Option<String>,
-    // ADDED: Fields required for AppStateSTM trait
-    accounts_stm: Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
-    supply_stm: Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+    // Fields required for AppStateSTM trait (using std::sync::Mutex for sync exec_hook)
+    accounts_stm: Arc<std::sync::Mutex<eezo_ledger::Accounts>>,
+    supply_stm: Arc<std::sync::Mutex<eezo_ledger::Supply>>,
 	
     // Dev/PoA height tracker for the T30 proposer
     block_height: Arc<AtomicU64>,
@@ -774,16 +788,17 @@ struct AppState {
     // T36.8: base datadir for runtime artifacts (`<datadir>/proof/...`)
     pub datadir: Option<std::path::PathBuf>,	
 }
-// FIX 1: Move impl block OUTSIDE the struct definition
-// ─────────────────────────────────────────────
+
 // Implement AppStateSTM for AppState (DAG Runner requirement)
-// ─────────────────────────────────────────────
 impl AppStateSTM for AppState {
-    fn accounts(&self) -> Arc<tokio::sync::Mutex<eezo_ledger::Accounts>> {
+    fn accounts(&self) -> Arc<std::sync::Mutex<eezo_ledger::Accounts>> {
         self.accounts_stm.clone()
     }
-    fn supply(&self) -> Arc<tokio::sync::Mutex<eezo_ledger::Supply>> {
+    fn supply(&self) -> Arc<std::sync::Mutex<eezo_ledger::Supply>> {
         self.supply_stm.clone()
+    }
+    fn mempool(&self) -> crate::mempool::SharedMempool {
+        self.mempool.clone()
     }
 }
 
@@ -894,6 +909,7 @@ async fn block_handler(
 // -----------------------------------------------------------------------------
 // --- DEV-ONLY TX HANDLER (DAG bring-up) ---
 // -----------------------------------------------------------------------------
+// 2) Let the /tx DTO accept an optional from
 #[derive(serde::Deserialize)]
 struct DevTx {
     to: String,
@@ -901,6 +917,8 @@ struct DevTx {
     nonce: u64,
     #[serde(default)]
     fee: u64,
+    #[serde(default)]
+    from: Option<String>, // optional; falls back to EEZO_DEV_FROM or zero
 }
 
 #[axum::debug_handler]
@@ -908,9 +926,21 @@ async fn post_tx_handler(
     State(state): State<AppState>,
     axum::Json(input): axum::Json<DevTx>,
 ) -> impl IntoResponse {
+    
+    // 3) Inject from when building SignedTx
+    // decide sender
+    let from_addr = if let Some(ref f) = input.from {
+        crate::addr::parse_account_addr(f).unwrap_or_else(dev_from_addr)
+    } else {
+        dev_from_addr()
+    };
+    // Ledger derives sender from pubkey → encode address as pseudo-pubkey
+    let fake_pubkey = from_addr.0.to_vec();
+
     // build a minimal SignedTx that eezo-ledger accepts in dev
     let signed = eezo_ledger::SignedTx {
         core: eezo_ledger::TxCore {
+            // ❌ REMOVED: from: from_addr,
             // Use parse_account_addr helper to normalize the "to" address
             to: crate::addr::parse_account_addr(&input.to).unwrap_or_default(),
             amount: input.amount as u128, // Assuming TxCore uses u128 for amount/fee
@@ -919,7 +949,7 @@ async fn post_tx_handler(
         },
         // Dev only: empty signature and public key since verification is skipped
         sig: Vec::new(),
-        pubkey: Vec::new(),
+        pubkey: fake_pubkey, // ✅ ADDED: Inject address bytes into pubkey
     };
 
     // The raw bytes for mempool submission is the bincode serialization of the SignedTx
@@ -1047,8 +1077,34 @@ async fn post_tx_batch(
                 }
             };
 
-            let core = eezo_ledger::TxCore { to: to_addr, amount, fee, nonce };
-            parsed.push(eezo_ledger::SignedTx { core, pubkey: pubkey_bytes, sig: sig_bytes });
+            // Assuming `TxCore` structure has been updated in `eezo_ledger` to include `from`
+            // and we rely on the `TransferTx` `from` field here.
+            let from_addr = match parse_account_addr(&env.tx.from) {
+                Some(a) => a,
+                None => {
+                    return (
+                        StatusCode::BAD_REQUEST,
+                        Json(serde_json::json!({"error":"invalid from address in batch"})),
+                    )
+                }
+            };
+
+            let core = eezo_ledger::TxCore { 
+                // ❌ REMOVED: from: from_addr,
+                to: to_addr, 
+                amount, 
+                fee, 
+                nonce 
+            };
+            
+            // Ledger derives sender from pubkey → encode address as pseudo-pubkey
+            let fake_pubkey = from_addr.0.to_vec();
+
+            parsed.push(eezo_ledger::SignedTx { 
+                core, 
+                pubkey: fake_pubkey, // ✅ ADDED: Inject address bytes into pubkey
+                sig: sig_bytes 
+            });
         }
 
         // A21-A22: HotStuff removed - submit directly to mempool
@@ -2677,9 +2733,9 @@ async fn main() -> anyhow::Result<()> {
         peers: peer_svc.state(),
         peer_svc: peer_svc.clone(),
         config_file_path: args.config_file.clone(),
-		// ADDED: Initialize the new STM fields
-		accounts_stm: Arc::new(tokio::sync::Mutex::new(eezo_ledger::Accounts::default())),
-		supply_stm: Arc::new(tokio::sync::Mutex::new(eezo_ledger::Supply::default())),
+		// Initialize STM fields with std::sync::Mutex for sync exec_hook
+		accounts_stm: Arc::new(std::sync::Mutex::new(eezo_ledger::Accounts::default())),
+		supply_stm: Arc::new(std::sync::Mutex::new(eezo_ledger::Supply::default())),
 
         block_height: block_height.clone(),
         mempool: mempool.clone(),

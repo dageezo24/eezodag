@@ -305,6 +305,23 @@ impl Mempool {
     pub fn max_bytes(&self) -> usize {
         self.max_bytes
     }
+
+    /// Non-destructively peek at transactions up to target_bytes.
+    /// Returns clones of transaction bytes without modifying mempool state.
+    /// This is used by the DAG builder (A16 requirement).
+    pub fn peek_by_bytes(&self, target_bytes: usize) -> Vec<Vec<u8>> {
+        let mut out = Vec::new();
+        let mut used = 0usize;
+        for entry in self.queue.iter() {
+            let sz = entry.bytes.len();
+            if !out.is_empty() && used + sz > target_bytes {
+                break;
+            }
+            out.push((*entry.bytes).clone());
+            used += sz;
+        }
+        out
+    }
 }
 
 /// Concurrent wrapper used by the HTTP layer & proposer.
@@ -360,6 +377,14 @@ impl SharedMempool {
     pub async fn len(&self) -> usize {
         let g = self.0.lock().await;
         g.len()
+    }
+
+    /// Non-destructively peek at transactions up to target_bytes.
+    /// Returns clones of transaction bytes without modifying mempool state.
+    /// This is used by the DAG builder (A16 requirement).
+    pub async fn peek_by_bytes(&self, target_bytes: usize) -> Vec<Vec<u8>> {
+        let g = self.0.lock().await;
+        g.peek_by_bytes(target_bytes)
     }
 }
 

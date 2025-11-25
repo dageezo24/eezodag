@@ -29,10 +29,11 @@ pub struct ExecInput {
 }
 
 /// executor context (state handles needed by STM)
+/// Uses std::sync::Mutex for synchronous locking (called from sync exec_hook)
 #[derive(Clone, Debug)]
 pub struct ExecCtx {
-    pub accounts: std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
-    pub supply:   std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+    pub accounts: std::sync::Arc<std::sync::Mutex<eezo_ledger::Accounts>>,
+    pub supply:   std::sync::Arc<std::sync::Mutex<eezo_ledger::Supply>>,
 }
 
 impl ExecInput {
@@ -43,8 +44,8 @@ impl ExecInput {
     pub fn from_handles(
         txs: Vec<SignedTx>,
         height: u64,
-        accounts: std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
-        supply:   std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+        accounts: std::sync::Arc<std::sync::Mutex<eezo_ledger::Accounts>>,
+        supply:   std::sync::Arc<std::sync::Mutex<eezo_ledger::Supply>>,
     ) -> Self {
         Self {
             txs,
@@ -57,8 +58,8 @@ impl ExecInput {
 impl ExecCtx {
     /// Build an ExecCtx from the two shared state handles.
     pub fn new(
-        accounts: std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
-        supply:   std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+        accounts: std::sync::Arc<std::sync::Mutex<eezo_ledger::Accounts>>,
+        supply:   std::sync::Arc<std::sync::Mutex<eezo_ledger::Supply>>,
     ) -> Self {
         Self { accounts, supply }
     }

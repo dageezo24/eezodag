@@ -12,11 +12,10 @@
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use bincode::Options;
 use crate::da_worker::DAWorker;
 use crate::order::OrderingEngine;
 use crate::store::DagStore;
-use crate::types::{OrderedBundle, PayloadId, VertexId}; // Removed Round
+use crate::types::{OrderedBundle, PayloadId, VertexId};
 
 #[cfg(feature = "metrics")]
 use crate::metrics::{dag_bundle_ordered, exec_apply_observe};
@@ -227,11 +226,6 @@ impl DagExecutorShim {
             return Err(ExecutorShimError::DeserializationError("tx count exceeds max".into()));
         }
 
-        // bounded bincode to prevent oversized inner allocations
-        let bcfg = bincode::DefaultOptions::new()
-            .with_fixint_encoding()
-            .with_limit(MAX_TX_BYTES as u64);
-
         let mut out = Vec::with_capacity(count.min(4096));
         for _ in 0..count {
             if off + 4 > payload.len() {
@@ -248,9 +242,9 @@ impl DagExecutorShim {
             let tx_bytes = &payload[off..off + len];
             off += len;
 
-            let tx: SignedTx = bcfg
-                .deserialize(tx_bytes)
-                .map_err(|e| ExecutorShimError::DeserializationError(format!("bincode(limit): {e}")))?;
+            // Use standard bincode::deserialize to match bincode::serialize used in tx handler
+            let tx: SignedTx = bincode::deserialize(tx_bytes)
+                .map_err(|e| ExecutorShimError::DeserializationError(format!("bincode: {e}")))?;
             out.push(tx);
         }
         Ok(out)
