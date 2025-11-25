@@ -51,4 +51,10 @@ fn normalize_addr(s: &str) -> String {
 pub struct AccountView { pub balance: String, pub nonce: String }
 
 #[derive(Deserialize)]
-pub struct FaucetReq { pub to: String, pub amount: String }
+pub struct FaucetReq { 
+    /// Optional recipient address. If omitted, funds the dev sender (EEZO_DEV_FROM or 0x00..00)
+    #[serde(default)]
+    pub to: Option<String>, 
+    /// Amount to credit (as string for large values)
+    pub amount: String,
+}

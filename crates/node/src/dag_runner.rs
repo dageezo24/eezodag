@@ -239,7 +239,7 @@ impl DagRunnerHandle {
                             #[cfg(feature = "metrics")]
                             {
                                 crate::metrics::EEZO_DAG_COMMITTED_VERTICES.inc_by(bundle.vertices.len() as u64);
-                                crate::metrics::EEZO_TXS_INCLUDED_TOTAL.inc_by(bundle.tx_count as u64);
+                                // NOTE: EEZO_TXS_INCLUDED_TOTAL is incremented in STM executor per applied tx
                             }
 
                             // Emit checkpoint if needed

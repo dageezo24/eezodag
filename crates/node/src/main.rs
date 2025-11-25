@@ -528,20 +528,6 @@ fn env_u16(var: &str, default_v: u16) -> u16 {
         .unwrap_or(default_v)
 }
 
-// 1) Add a dev “from” helper
-// choose a dev "from" address for unsigned /tx
-fn dev_from_addr() -> eezo_ledger::Address {
-    // prefer explicit override
-    if let Ok(s) = env::var("EEZO_DEV_FROM") {
-        if let Some(a) = crate::addr::parse_account_addr(&s) {
-            return a;
-        }
-    }
-    // default: zero address, which you funded via faucet in your test
-    crate::addr::parse_account_addr("0x0000000000000000000000000000000000000000")
-        .unwrap_or_default()
-}
-
 #[cfg(feature = "pq44-runtime")]
 fn env_u64(var: &str, default_v: u64) -> u64 {
     env::var(var)
@@ -909,7 +895,6 @@ async fn block_handler(
 // -----------------------------------------------------------------------------
 // --- DEV-ONLY TX HANDLER (DAG bring-up) ---
 // -----------------------------------------------------------------------------
-// 2) Let the /tx DTO accept an optional from
 #[derive(serde::Deserialize)]
 struct DevTx {
     to: String,
@@ -917,8 +902,17 @@ struct DevTx {
     nonce: u64,
     #[serde(default)]
     fee: u64,
+    /// Optional sender address for dev mode. If not provided, uses EEZO_DEV_FROM env or zero address.
     #[serde(default)]
-    from: Option<String>, // optional; falls back to EEZO_DEV_FROM or zero
+    from: Option<String>,
+}
+
+/// Get the default dev sender address from EEZO_DEV_FROM env var or return zero address.
+fn get_dev_sender() -> eezo_ledger::Address {
+    std::env::var("EEZO_DEV_FROM")
+        .ok()
+        .and_then(|s| crate::addr::parse_account_addr(&s))
+        .unwrap_or_else(|| eezo_ledger::Address([0u8; 20]))
 }
 
 #[axum::debug_handler]
@@ -926,30 +920,28 @@ async fn post_tx_handler(
     State(state): State<AppState>,
     axum::Json(input): axum::Json<DevTx>,
 ) -> impl IntoResponse {
+    // Determine sender address: from field > EEZO_DEV_FROM env > zero address
+    let sender_addr = input.from
+        .as_ref()
+        .and_then(|s| crate::addr::parse_account_addr(s))
+        .unwrap_or_else(get_dev_sender);
     
-    // 3) Inject from when building SignedTx
-    // decide sender
-    let from_addr = if let Some(ref f) = input.from {
-        crate::addr::parse_account_addr(f).unwrap_or_else(dev_from_addr)
-    } else {
-        dev_from_addr()
-    };
-    // Ledger derives sender from pubkey → encode address as pseudo-pubkey
-    let fake_pubkey = from_addr.0.to_vec();
-
+    // Build pubkey with sender address in first 20 bytes so STM can derive sender correctly
+    let mut pubkey = vec![0u8; 20];
+    pubkey.copy_from_slice(&sender_addr.0);
+    
     // build a minimal SignedTx that eezo-ledger accepts in dev
     let signed = eezo_ledger::SignedTx {
         core: eezo_ledger::TxCore {
-            // ❌ REMOVED: from: from_addr,
             // Use parse_account_addr helper to normalize the "to" address
             to: crate::addr::parse_account_addr(&input.to).unwrap_or_default(),
-            amount: input.amount as u128, // Assuming TxCore uses u128 for amount/fee
-            fee: input.fee as u128,       // Assuming TxCore uses u128 for amount/fee
+            amount: input.amount as u128,
+            fee: input.fee as u128,
             nonce: input.nonce,
         },
-        // Dev only: empty signature and public key since verification is skipped
+        // Dev only: empty signature, pubkey encodes sender address
         sig: Vec::new(),
-        pubkey: fake_pubkey, // ✅ ADDED: Inject address bytes into pubkey
+        pubkey,
     };
 
     // The raw bytes for mempool submission is the bincode serialization of the SignedTx
@@ -971,7 +963,12 @@ async fn post_tx_handler(
     match state.mempool.submit(ip, hash32, raw).await {
         Ok(_) | Err(crate::mempool::SubmitError::Duplicate) => {
             let hash_hex = format!("0x{}", hex::encode(hash32));
-            (StatusCode::OK, Json(serde_json::json!({"status":"accepted", "hash": hash_hex})))
+            let sender_hex = format!("0x{}", hex::encode(&sender_addr.0));
+            (StatusCode::OK, Json(serde_json::json!({
+                "status": "accepted", 
+                "hash": hash_hex,
+                "from": sender_hex
+            })))
         },
         Err(e) => (StatusCode::BAD_REQUEST, Json(serde_json::json!({"status":"error","message":e.to_string()}))),
     }
@@ -1077,34 +1074,8 @@ async fn post_tx_batch(
                 }
             };
 
-            // Assuming `TxCore` structure has been updated in `eezo_ledger` to include `from`
-            // and we rely on the `TransferTx` `from` field here.
-            let from_addr = match parse_account_addr(&env.tx.from) {
-                Some(a) => a,
-                None => {
-                    return (
-                        StatusCode::BAD_REQUEST,
-                        Json(serde_json::json!({"error":"invalid from address in batch"})),
-                    )
-                }
-            };
-
-            let core = eezo_ledger::TxCore { 
-                // ❌ REMOVED: from: from_addr,
-                to: to_addr, 
-                amount, 
-                fee, 
-                nonce 
-            };
-            
-            // Ledger derives sender from pubkey → encode address as pseudo-pubkey
-            let fake_pubkey = from_addr.0.to_vec();
-
-            parsed.push(eezo_ledger::SignedTx { 
-                core, 
-                pubkey: fake_pubkey, // ✅ ADDED: Inject address bytes into pubkey
-                sig: sig_bytes 
-            });
+            let core = eezo_ledger::TxCore { to: to_addr, amount, fee, nonce };
+            parsed.push(eezo_ledger::SignedTx { core, pubkey: pubkey_bytes, sig: sig_bytes });
         }
 
         // A21-A22: HotStuff removed - submit directly to mempool
@@ -1286,41 +1257,79 @@ async fn post_faucet(
         );
     };
 
-    // Parse once into a canonical ledger address
-    let ledger_addr = match parse_account_addr(&req.to) {
-        Some(a) => a,
-        None => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(serde_json::json!({"error": "invalid address format"})),
-            );
+    // If `to` is provided, use it; otherwise use the dev sender
+    let ledger_addr = if let Some(ref to_str) = req.to {
+        match parse_account_addr(to_str) {
+            Some(a) => a,
+            None => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({"error": "invalid address format"})),
+                );
+            }
         }
+    } else {
+        // Default to dev sender for convenience
+        get_dev_sender()
     };
 
-    // A21-A22: HotStuff removed - use node-level accounts only
-    // #[cfg(feature = "pq44-runtime")]
-    // {
-    //     if let Some(core_runner) = &state.core_runner {
-    //         let addr_copy = ledger_addr;
-    //         core_runner
-    //             .with_node(move |node| {
-    //                 node.dev_faucet_credit(addr_copy, amount as u128);
-    //             })
-    //             .await;
-    //     }
-    // }
+    // Fund in STM accounts (critical for tx execution)
+    {
+        let mut accounts_guard = state.accounts_stm.lock().unwrap();
+        accounts_guard.credit(ledger_addr, amount as u128);
+    }
 
-    // Update node-level accounts
+    // Also update node-level accounts for HTTP consistency
     let normalized_addr = format!("0x{}", hex::encode(ledger_addr.as_bytes()));
     state.accounts.mint(&normalized_addr, amount).await;
     let (bal, nonce) = state.accounts.get(&normalized_addr).await;
 
-    // Return the original address in the response for user convenience
+    // Return the address that was funded
     (StatusCode::OK, Json(serde_json::json!({
-        "to": req.to,
+        "to": normalized_addr,
         "balance": bal.to_string(),
         "nonce": nonce.to_string()
     })))
+}
+
+// ── POST /faucet_dev — Fund the dev sender address (EEZO_DEV_FROM or zero)
+// This is a convenience endpoint for dev testing
+#[axum::debug_handler]
+async fn post_faucet_dev(
+    State(state): State<AppState>,
+    Json(req): Json<FaucetDevReq>,
+) -> (StatusCode, Json<serde_json::Value>) {
+    // Get the dev sender address
+    let dev_addr = get_dev_sender();
+    
+    let amount = req.amount.unwrap_or(1_000_000_u64);
+    
+    // Fund the dev sender in STM accounts
+    {
+        let mut accounts_guard = state.accounts_stm.lock().unwrap();
+        let addr_str = format!("0x{}", hex::encode(&dev_addr.0));
+        accounts_guard.credit(dev_addr, amount as u128);
+        log::info!("faucet_dev: credited {} to dev sender {}", amount, addr_str);
+    }
+    
+    // Also update node-level accounts for consistency
+    let normalized_addr = format!("0x{}", hex::encode(&dev_addr.0));
+    state.accounts.mint(&normalized_addr, amount).await;
+    let (bal, nonce) = state.accounts.get(&normalized_addr).await;
+
+    (StatusCode::OK, Json(serde_json::json!({
+        "dev_sender": normalized_addr,
+        "amount_credited": amount,
+        "balance": bal.to_string(),
+        "nonce": nonce.to_string()
+    })))
+}
+
+#[derive(serde::Deserialize)]
+struct FaucetDevReq {
+    /// Optional amount to credit (default: 1_000_000)
+    #[serde(default)]
+    amount: Option<u64>,
 }
 
 // ── T36.2: POST /consensus/vote — submit one vote; returns {ok,true} or {qc:{…}}
@@ -2782,6 +2791,10 @@ async fn main() -> anyhow::Result<()> {
     let dag_runner = Some(Arc::new(dag_runner_handle));
     log::info!("✅ DAG consensus runner started");
     
+    // Log the dev sender address for clarity
+    let dev_sender = get_dev_sender();
+    log::info!("✅ Dev sender address: 0x{} (configure via EEZO_DEV_FROM)", hex::encode(&dev_sender.0));
+    
     // Now replace the placeholder AppState.dag_runner with the real one.
     // We must rebuild AppState with the correct dag_runner field.
     let state = AppState {
@@ -2988,6 +3001,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/block/:height", get(block_handler))
         .route("/account/:addr", get(get_account))
         .route("/faucet", post(post_faucet))
+        .route("/faucet_dev", post(post_faucet_dev))
 		// T33 Bridge Alpha endpoints
 		.route("/bridge/mint", post(bridge::post_bridge_mint))
 		.route("/bridge/outbox", get(bridge::get_outbox))

@@ -1144,6 +1144,34 @@ pub static EEZO_DAG_TXS_IN_PAYLOAD: Lazy<Histogram> = Lazy::new(|| {
 #[cfg(feature = "metrics")]
 pub use eezo_ledger::metrics::TXS_INCLUDED_TOTAL as EEZO_TXS_INCLUDED_TOTAL;
 
+// Metrics for tracking skipped transactions
+#[cfg(feature = "metrics")]
+pub static EEZO_TX_SKIPPED_INSUFFICIENT_FUNDS: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_tx_skipped_insufficient_funds_total",
+        "Total transactions skipped due to insufficient funds"
+    )
+    .unwrap()
+});
+
+#[cfg(feature = "metrics")]
+pub static EEZO_TX_SKIPPED_BAD_NONCE: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_tx_skipped_bad_nonce_total",
+        "Total transactions skipped due to bad nonce"
+    )
+    .unwrap()
+});
+
+#[cfg(feature = "metrics")]
+pub static EEZO_TX_SKIPPED_OTHER: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "eezo_tx_skipped_other_total",
+        "Total transactions skipped due to other validation errors"
+    )
+    .unwrap()
+});
+
 /// Eagerly register DAG metrics so they appear on /metrics immediately.
 #[cfg(feature = "metrics")]
 pub fn register_dag_metrics() {
@@ -1152,4 +1180,8 @@ pub fn register_dag_metrics() {
     let _ = &*EEZO_DAG_TXS_IN_PAYLOAD;
     // TXS_INCLUDED_TOTAL is registered in eezo_ledger::metrics
     let _ = &*eezo_ledger::metrics::TXS_INCLUDED_TOTAL;
+    // Skip metrics
+    let _ = &*EEZO_TX_SKIPPED_INSUFFICIENT_FUNDS;
+    let _ = &*EEZO_TX_SKIPPED_BAD_NONCE;
+    let _ = &*EEZO_TX_SKIPPED_OTHER;
 }

@@ -19,6 +19,26 @@ use eezo_ledger::{
     sender_from_pubkey_first20,
 };
 
+/// Get dev sender from env for fallback when pubkey is empty
+fn get_dev_sender_fallback() -> Address {
+    std::env::var("EEZO_DEV_FROM")
+        .ok()
+        .and_then(|s| {
+            let trimmed = s.trim().trim_start_matches("0x");
+            hex::decode(trimmed).ok()
+        })
+        .and_then(|bytes| {
+            if bytes.len() >= 20 {
+                let mut arr = [0u8; 20];
+                arr.copy_from_slice(&bytes[bytes.len()-20..]);
+                Some(Address(arr))
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| Address([0u8; 20]))
+}
+
 /// Synchronous STM executor - can be called from any context.
 /// Uses std::sync::Mutex for state access (no async needed).
 pub fn apply_block_stm(_threads: usize, input: ExecInput) -> ExecOutcome {
@@ -26,6 +46,9 @@ pub fn apply_block_stm(_threads: usize, input: ExecInput) -> ExecOutcome {
 
     // Context (accounts/supply) is mandatory.
     let ctx = input.ctx;
+    
+    // Get dev sender fallback once for this block
+    let dev_sender_fallback = get_dev_sender_fallback();
 
     // Lock state synchronously
     let mut accounts_guard = match ctx.accounts.lock() {
@@ -55,33 +78,53 @@ pub fn apply_block_stm(_threads: usize, input: ExecInput) -> ExecOutcome {
     let supply:   &mut Supply   = &mut *supply_guard;
 
     let mut applied_count = 0usize;
+    let mut skipped_insufficient_funds = 0usize;
+    let mut skipped_bad_nonce = 0usize;
+    let mut skipped_other = 0usize;
 
     // Serial apply preserves correctness and determinism today.
     for tx in &input.txs {
         // derive sender from tx.pubkey (first 20 bytes)
-        // For dev mode with empty pubkeys, use a default sender address
+        // For dev mode with empty pubkeys, use EEZO_DEV_FROM or zero address
         let sender: Address = sender_from_pubkey_first20(tx)
-            .unwrap_or_else(|| {
-                // Dev mode: use zero address as sender (unsigned tx)
-                Address([0u8; 20])
-            });
+            .unwrap_or(dev_sender_fallback);
 
-        // For dev mode, skip validation if sender is zero address (unsigned tx)
-        if sender != Address([0u8; 20]) {
-            // stateful validation uses (&Accounts, sender, &TxCore)
-            if let Err(e) = validate_tx_stateful(accounts, sender, &tx.core) {
-                log::warn!("STM: skipping tx with validation error: {:?}", e);
-                continue; // Skip invalid txs instead of aborting block
+        // stateful validation (check nonce, balance, etc.)
+        if let Err(e) = validate_tx_stateful(accounts, sender, &tx.core) {
+            let err_str = format!("{:?}", e);
+            if err_str.contains("InsufficientFunds") {
+                skipped_insufficient_funds += 1;
+                #[cfg(feature = "metrics")]
+                crate::metrics::EEZO_TX_SKIPPED_INSUFFICIENT_FUNDS.inc();
+            } else if err_str.contains("BadNonce") {
+                skipped_bad_nonce += 1;
+                #[cfg(feature = "metrics")]
+                crate::metrics::EEZO_TX_SKIPPED_BAD_NONCE.inc();
+            } else {
+                skipped_other += 1;
+                #[cfg(feature = "metrics")]
+                crate::metrics::EEZO_TX_SKIPPED_OTHER.inc();
             }
+            log::warn!("STM: skipping tx with validation error: {:?} (sender=0x{})", 
+                       e, hex::encode(&sender.0));
+            continue; // Skip invalid txs instead of aborting block
         }
         
         // apply uses (&mut Accounts, &mut Supply, sender, &TxCore)
         if let Err(e) = apply_tx(accounts, supply, sender, &tx.core) {
-            log::warn!("STM: skipping tx with apply error: {:?}", e);
+            log::warn!("STM: skipping tx with apply error: {:?} (sender=0x{})", 
+                       e, hex::encode(&sender.0));
+            skipped_other += 1;
+            #[cfg(feature = "metrics")]
+            crate::metrics::EEZO_TX_SKIPPED_OTHER.inc();
             continue; // Skip failed txs instead of aborting block
         }
         
         applied_count += 1;
+        
+        // Increment the tx included metric for each successfully applied tx
+        #[cfg(feature = "metrics")]
+        crate::metrics::EEZO_TXS_INCLUDED_TOTAL.inc();
     }
 
     let elapsed = start.elapsed();
@@ -89,10 +132,15 @@ pub fn apply_block_stm(_threads: usize, input: ExecInput) -> ExecOutcome {
     // No distinct commit phase yet; keep metric continuity for dashboards.
     EEZO_EXEC_STM_COMMIT_MS.observe(0.0);
 
+    let total_skipped = skipped_insufficient_funds + skipped_bad_nonce + skipped_other;
     log::info!(
-        "STM: applied {}/{} txs in {:?}",
+        "STM: applied {}/{} txs ({} skipped: {} insufficient_funds, {} bad_nonce, {} other) in {:?}",
         applied_count,
         input.txs.len(),
+        total_skipped,
+        skipped_insufficient_funds,
+        skipped_bad_nonce,
+        skipped_other,
         elapsed
     );
 
