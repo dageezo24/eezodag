@@ -44,8 +44,10 @@ use axum::response::{IntoResponse, Response};
 #[cfg(feature = "dev-tools")]
 use axum::body::Bytes;
 // PathBuf is needed even when only `checkpoints` is enabled (e.g., resolve_outbox_dir).
+#[allow(unused_imports)]
 use std::path::PathBuf;
 use clap::Parser;
+#[allow(unused_imports)]
 use eezo_ledger::{Block, BlockHeader};
 #[cfg(feature = "persistence")]
 use eezo_ledger::{Supply, StateSnapshot};
@@ -889,207 +891,74 @@ async fn block_handler(
     }
 }
 
+// -----------------------------------------------------------------------------
+// --- DEV-ONLY TX HANDLER (DAG bring-up) ---
+// -----------------------------------------------------------------------------
+#[derive(serde::Deserialize)]
+struct DevTx {
+    to: String,
+    amount: u64,
+    nonce: u64,
+    #[serde(default)]
+    fee: u64,
+}
+
+#[axum::debug_handler]
+async fn post_tx_handler(
+    State(state): State<AppState>,
+    axum::Json(input): axum::Json<DevTx>,
+) -> impl IntoResponse {
+    // build a minimal SignedTx that eezo-ledger accepts in dev
+    let signed = eezo_ledger::SignedTx {
+        core: eezo_ledger::TxCore {
+            // Use parse_account_addr helper to normalize the "to" address
+            to: crate::addr::parse_account_addr(&input.to).unwrap_or_default(),
+            amount: input.amount as u128, // Assuming TxCore uses u128 for amount/fee
+            fee: input.fee as u128,       // Assuming TxCore uses u128 for amount/fee
+            nonce: input.nonce,
+        },
+        // Dev only: empty signature and public key since verification is skipped
+        sig: Vec::new(),
+        pubkey: Vec::new(),
+    };
+
+    // The raw bytes for mempool submission is the bincode serialization of the SignedTx
+    let raw = match bincode::serialize(&signed) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"status":"error","message":format!("invalid tx encoding: {e}")})),
+            )
+        }
+    };
+    
+    // Hash the canonical raw bytes
+    let hash32: [u8; 32] = *blake3::hash(&raw).as_bytes();
+    let ip = IpAddr::V4(Ipv4Addr::LOCALHOST);
+
+    // Submit to the mempool
+    match state.mempool.submit(ip, hash32, raw).await {
+        Ok(_) | Err(crate::mempool::SubmitError::Duplicate) => {
+            let hash_hex = format!("0x{}", hex::encode(hash32));
+            (StatusCode::OK, Json(serde_json::json!({"status":"accepted", "hash": hash_hex})))
+        },
+        Err(e) => (StatusCode::BAD_REQUEST, Json(serde_json::json!({"status":"error","message":e.to_string()}))),
+    }
+}
+
+// DELETED THE OLD post_tx function that handled SignedTxEnvelope/raw+sig
+// The teacher's instructions imply removing the old /tx handler logic block entirely.
+// It looked like this:
+/*
 // T30/T51.5a: POST /tx → accept SignedTxEnvelope JSON, run through sigpool, then enqueue to mempool.
 async fn post_tx(
     State(state): State<AppState>,
     Json(env): Json<SignedTxEnvelope>,
 ) -> (StatusCode, Json<serde_json::Value>) {
-    use serde_json::json; // Import json! macro
-
-    // Canonical bytes for hashing + storage: re-encode the parsed JSON.
-    let raw = match serde_json::to_vec(&env) {
-        Ok(v) => v,
-        Err(e) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error": format!("invalid tx encoding: {e}")})),
-            )
-        }
-    };
-
-    // T51.5a: send through sigpool (parallel verification/preprocessing).
-    // FIX 3: Update match to handle Err(()) and return a proper response
-    let raw = match state.sigpool.verify(raw).await {
-        Ok(bytes) => bytes,
-        Err(()) => {
-            return (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(json!({"error": "sigpool unavailable"})),
-            );
-        }
-    };
-
-    // Hash after sigpool so we always hash what we actually submit.
-    let hash32: [u8; 32] = *blake3::hash(&raw).as_bytes();
-    let hash_hex = format!("0x{}", hex::encode(hash32));
-
-    // ─────────────────────────────────────────────────────────────
-    // pq44-runtime path: send directly into ledger::SingleNode mempool
-    // ─────────────────────────────────────────────────────────────
-    #[cfg(feature = "pq44-runtime")]
-    {
-        // 1) parse numeric fields
-        let amount = match env.tx.amount.parse::<u128>() {
-            Ok(v) => v,
-            Err(_) => {
-                return (
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({"error": "invalid amount"})),
-                );
-            }
-        };
-
-        let fee = match env.tx.fee.parse::<u128>() {
-            Ok(v) => v,
-            Err(_) => {
-                return (
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({"error": "invalid fee"})),
-                );
-            }
-        };
-
-        let nonce = match env.tx.nonce.parse::<u64>() {
-            Ok(v) => v,
-            Err(_) => {
-                return (
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({"error": "invalid nonce"})),
-                );
-            }
-        };
-
-        // 2) parse and normalize the "to" address (reuse the same helper as /faucet)
-        let to_addr = match parse_account_addr(&env.tx.to) {
-            Some(a) => a,
-            None => {
-                return (
-                    StatusCode::BAD_REQUEST,
-                    Json(serde_json::json!({"error": "invalid to address"})),
-                );
-            }
-        };
-
-        // 3) Decode pubkey + sig if present (devnet: they can be empty)
-        fn strip_0x(s: &str) -> &str {
-            s.strip_prefix("0x").unwrap_or(s)
-        }
-
-        let pubkey_bytes = if env.pubkey.is_empty() {
-            Vec::new()
-        } else {
-            match hex::decode(strip_0x(&env.pubkey)) {
-                Ok(v) => v,
-                Err(_) => {
-                    return (
-                        StatusCode::BAD_REQUEST,
-                        Json(serde_json::json!({"error": "invalid pubkey hex"})),
-                    );
-                }
-            }
-        };
-
-        let sig_bytes = if env.sig.is_empty() {
-            Vec::new()
-        } else {
-            match hex::decode(strip_0x(&env.sig)) {
-                Ok(v) => v,
-                Err(_) => {
-                    return (
-                        StatusCode::BAD_REQUEST,
-                        Json(serde_json::json!({"error": "invalid signature hex"})),
-                    );
-                }
-            }
-        };
-
-        // 4) Build the canonical ledger TxCore + SignedTx
-        let core = TxCore {
-            to: to_addr,
-            amount,
-            fee,
-            nonce,
-        };
-
-        let stx = LedgerSignedTx {
-            core,
-            pubkey: pubkey_bytes,
-            sig: sig_bytes,
-        };
-
-        // A21-A22: HotStuff removed - submit directly to mempool (DAG will pull via peek_by_bytes)
-        // let Some(core_runner) = &state.core_runner else {
-        //     return (
-        //         StatusCode::SERVICE_UNAVAILABLE,
-        //         Json(serde_json::json!({"error": "consensus core not available"})),
-        //     );
-        // };
-
-        // Submit transaction to mempool
-        {
-            // A21-A22: Use SharedMempool API which handles locking internally
-            let ip = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
-            let tx_hash = blake3::hash(&bincode::serialize(&stx).unwrap_or_default()).into();
-            let tx_bytes = bincode::serialize(&stx).unwrap_or_default();
-            let _ = state.mempool.submit(ip, tx_hash, tx_bytes).await;
-                
-            #[cfg(feature = "metrics")]
-            {
-                let mempool_len = state.mempool.len().await;
-                crate::metrics::EEZO_MEMPOOL_LEN.set(mempool_len as i64);
-            }
-        }
-
-        // For now we just return the hash; metrics are driven by the ledger path.
-        return (
-            StatusCode::OK,
-            Json(serde_json::json!(SubmitTxResp { hash: hash_hex })),
-        );
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // non-pq44-runtime: keep the existing dev mempool path
-    // ─────────────────────────────────────────────────────────────
-    #[cfg(not(feature = "pq44-runtime"))]
-    {
-        // For now, use loopback IP (we’ll wire real remote IP later if needed).
-        let ip = IpAddr::V4(Ipv4Addr::LOCALHOST);
-        match state.mempool.submit(ip, hash32, raw).await {
-            Ok(()) => {
-                #[cfg(feature = "metrics")]
-                {
-                    crate::metrics::EEZO_MEMPOOL_LEN.set(state.mempool.len().await as i64);
-                }
-                (
-                    StatusCode::OK,
-                    Json(serde_json::json!(SubmitTxResp { hash: hash_hex })),
-                )
-            }
-            Err(crate::mempool::SubmitError::Duplicate) => {
-                #[cfg(feature = "metrics")]
-                {
-                    crate::metrics::EEZO_MEMPOOL_LEN.set(state.mempool.len().await as i64);
-                }
-                (
-                    StatusCode::OK,
-                    Json(serde_json::json!(SubmitTxResp { hash: hash_hex })),
-                )
-            }
-            Err(crate::mempool::SubmitError::RateLimited) => (
-                StatusCode::TOO_MANY_REQUESTS,
-                Json(serde_json::json!({"error": "rate limited"})),
-            ),
-            Err(crate::mempool::SubmitError::QueueFull) => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({"error": "mempool full"})),
-            ),
-            Err(crate::mempool::SubmitError::BytesCapReached) => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({"error": "mempool byte cap reached"})),
-            ),
-        }
-    }
+    // ... entire function body removed ...
 }
+*/
 
 // T54: POST /tx_batch → fast multi-tx ingestion (reuses submit_signed_tx)
 async fn post_tx_batch(
@@ -3024,7 +2893,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/health", get(health_handler))
         .route("/healthz", get(health_handler))
         .route("/ready", get(ready_handler))
-        .route("/dag/status", get(dag_status_handler)) // A18: DAG status endpoint
+        .route("/dag/status", get(dag_status_handler)) // A18: DAG status endpoint		
         // ── T36.2: consensus endpoints (only when testing the adapter) ──
         .route(
             "/consensus/vote",
@@ -3053,7 +2922,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/status", get(status_handler))
         .route("/head", get(head_handler))
         // T30 tx endpoints
-        .route("/tx", post(post_tx))
+        // Removed old raw+sig handler and added the new DEV-ONLY JSON handler
+        .route("/tx", post(post_tx_handler))
         .route("/tx_batch", post(post_tx_batch)) // <-- ADDED
         .route("/tx/:hash", get(get_tx))
         .route("/receipt/:hash", get(get_receipt))
