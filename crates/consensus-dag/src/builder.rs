@@ -23,7 +23,9 @@ pub trait MempoolPeek {
 
 /// Placeholder SignedTx type for when eezo-ledger is not available
 #[cfg(not(feature = "ledger-types"))]
-#[derive(Debug, Clone)]
+use serde::{Deserialize, Serialize};
+#[cfg(not(feature = "ledger-types"))]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SignedTx {
     pub data: Vec<u8>,
 }
@@ -109,12 +111,33 @@ impl PayloadBuilder {
         (payload, payload_id)
     }
 
-    /// Serialize transactions to bytes (simple encoding)
-    fn serialize_txs(&self, _txs: &[SignedTx]) -> Vec<u8> {
-        // TODO: Implement proper transaction serialization
-        // For now, return empty payload
-        // In production, this would serialize each SignedTx properly
-        Vec::new()
+    /// Serialize transactions to bytes (must match executor_shim.rs)
+    ///
+    /// Encoding:
+    ///   u32 count
+    ///   repeat count times: u32 len | [len] bytes = bincode(SignedTx)
+    fn serialize_txs(&self, txs: &[SignedTx]) -> Vec<u8> {
+        // hard caps (keep in sync with executor_shim.rs)
+        const MAX_TXS_PER_PAYLOAD: usize = 50_000;
+        const MAX_TX_BYTES: usize = 1 << 20; // 1 MiB
+
+        let safe_count = txs.len().min(MAX_TXS_PER_PAYLOAD);
+
+        // conservative reserve; avoid huge allocations
+        let mut out = Vec::with_capacity(4 + safe_count.saturating_mul(64));
+        out.extend_from_slice(&(safe_count as u32).to_le_bytes());
+
+        for tx in txs.iter().take(safe_count) {
+            let bytes = bincode::serialize(tx).expect("serialize SignedTx");
+            if bytes.len() > MAX_TX_BYTES {
+                // refuse single oversized tx; (future: split/skip with metric)
+                continue;
+            }
+            let len = bytes.len() as u32;
+            out.extend_from_slice(&len.to_le_bytes());
+            out.extend_from_slice(&bytes);
+        }
+        out
     }
 
     /// Compute payload digest without building full payload
@@ -202,10 +225,12 @@ mod tests {
         
         let builder = PayloadBuilder::new();
         let (payload, payload_id) = builder.build_payload_from_mempool(&mock_mempool);
-        
-        // Should produce a valid payload
-        // (Currently empty because serialize_txs is TODO, but structure works)
-        assert_eq!(payload.len(), 0); // Will be > 0 once serialization implemented
+
+        // Should produce a non-empty payload now that serialize_txs is implemented
+        assert!(payload.len() >= 4, "payload must at least contain count");
+        // quick decode to confirm count = 2
+        let count = u32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]);
+        assert_eq!(count, 2, "encoded tx count must match");
         
         // Payload ID should be computed
         assert_eq!(payload_id.0.len(), 32); // blake3 hash is 32 bytes

@@ -99,7 +99,9 @@ struct SenderQueue {
 }
 
 pub struct Mempool {
+    #[allow(dead_code)]
     chain_id: [u8; 20],
+    #[allow(dead_code)]
     cert_store: Arc<dyn CertLookupT4 + Sync + Send>,
     /// Per-sender pending transactions keyed by nonce.
     ///

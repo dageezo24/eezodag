@@ -27,12 +27,21 @@ log = "0.4"
 # Ledger types for executor shim (A17)
 eezo-ledger = { path = "../ledger" }
 
-# Optional metrics
+# Optional metrics (must be enabled via features using dep:<name>)
 prometheus = { version = "0.13", optional = true }
 lazy_static = { version = "1.4", optional = true }
 
 [features]
-default = []
-metrics = ["prometheus", "lazy_static"]
+# keep defaults simple: "metrics" will enable optional deps below
+default = ["metrics"]
+
+# enable optional deps explicitly so Cargo is happy
+metrics = ["dep:prometheus", "dep:lazy_static"]
+
+# alias kept for compatibility (optional)
+prometheus = ["dep:prometheus"]
+
+# existing feature flags
 checkpoints = []
 eth-ssz = []
+ledger-types = []

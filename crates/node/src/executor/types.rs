@@ -9,7 +9,7 @@
 
 use std::time::Duration;
 
-use eezo_ledger::{Block, SignedTx};
+use eezo_ledger::SignedTx;
 
 // =======================================================================
 // T54 — PARALLEL EXECUTOR CORE TYPES
@@ -23,11 +23,44 @@ pub struct ExecInput {
 
     /// The height being built (for debug/logs only).
     pub height: u64,
+	
+    // new: executor context used by STM to access state
+    pub ctx: ExecCtx,
+}
+
+/// executor context (state handles needed by STM)
+#[derive(Clone, Debug)]
+pub struct ExecCtx {
+    pub accounts: std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
+    pub supply:   std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
 }
 
 impl ExecInput {
-    pub fn new(txs: Vec<SignedTx>, height: u64) -> Self {
-        Self { txs, height }
+    pub fn new(txs: Vec<SignedTx>, height: u64, ctx: ExecCtx) -> Self {
+        Self { txs, height, ctx }
+    }
+    /// Convenience constructor when you already have the raw handles.
+    pub fn from_handles(
+        txs: Vec<SignedTx>,
+        height: u64,
+        accounts: std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
+        supply:   std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+    ) -> Self {
+        Self {
+            txs,
+            height,
+            ctx: ExecCtx { accounts, supply },
+        }
+    }
+}
+
+impl ExecCtx {
+    /// Build an ExecCtx from the two shared state handles.
+    pub fn new(
+        accounts: std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
+        supply:   std::sync::Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+    ) -> Self {
+        Self { accounts, supply }
     }
 }
 
@@ -36,7 +69,7 @@ impl ExecInput {
 pub struct ExecOutcome {
     /// If all txs succeeded → `Ok(Block)`.
     /// Otherwise → `Err(String)` (executor-local error message).
-    pub result: Result<Block, String>,
+    pub result: Result<(), String>,
 
     /// How long execution took, including parallel scheduling.
     pub elapsed: Duration,
@@ -46,7 +79,7 @@ pub struct ExecOutcome {
 }
 
 impl ExecOutcome {
-    pub fn new(result: Result<Block, String>, elapsed: Duration, tx_count: usize) -> Self {
+    pub fn new(result: Result<(), String>, elapsed: Duration, tx_count: usize) -> Self {
         Self { result, elapsed, tx_count }
     }
 }

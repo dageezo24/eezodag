@@ -38,6 +38,8 @@ use axum::{
 	routing::{get, post},
     Json, Router,
 };
+// FIX 2: Correct import path as suggested by the teacher (from dag_runner, not eezo_ledger)
+use crate::dag_runner::AppStateSTM; 
 use axum::response::{IntoResponse, Response};
 #[cfg(feature = "dev-tools")]
 use axum::body::Bytes;
@@ -187,10 +189,9 @@ async fn health_handler() -> &'static str {
 
 // A18: DAG status endpoint
 async fn dag_status_handler(State(state): State<AppState>) -> Json<dag_runner::DagStatus> {
-    let store = state.dag_store.read().await;
     let current_round = *state.dag_current_round.read().await;
     let status = dag_runner::DagStatus::from_components(
-        &*store,
+        &*state.dag_store,
         current_round,
         &*state.dag_da_worker,
     );
@@ -729,7 +730,10 @@ struct AppState {
     peers: PeerMap,
     peer_svc: peers::PeerService,
     config_file_path: Option<String>,
-
+    // ADDED: Fields required for AppStateSTM trait
+    accounts_stm: Arc<tokio::sync::Mutex<eezo_ledger::Accounts>>,
+    supply_stm: Arc<tokio::sync::Mutex<eezo_ledger::Supply>>,
+	
     // Dev/PoA height tracker for the T30 proposer
     block_height: Arc<AtomicU64>,
     // Shared in-proc mempool (T30)
@@ -768,6 +772,19 @@ struct AppState {
     // T36.8: base datadir for runtime artifacts (`<datadir>/proof/...`)
     pub datadir: Option<std::path::PathBuf>,	
 }
+// FIX 1: Move impl block OUTSIDE the struct definition
+// ─────────────────────────────────────────────
+// Implement AppStateSTM for AppState (DAG Runner requirement)
+// ─────────────────────────────────────────────
+impl AppStateSTM for AppState {
+    fn accounts(&self) -> Arc<tokio::sync::Mutex<eezo_ledger::Accounts>> {
+        self.accounts_stm.clone()
+    }
+    fn supply(&self) -> Arc<tokio::sync::Mutex<eezo_ledger::Supply>> {
+        self.supply_stm.clone()
+    }
+}
+
 
 struct RecentBlocks {
     by_height: Map<u64, Vec<String>>,
@@ -877,25 +894,27 @@ async fn post_tx(
     State(state): State<AppState>,
     Json(env): Json<SignedTxEnvelope>,
 ) -> (StatusCode, Json<serde_json::Value>) {
+    use serde_json::json; // Import json! macro
+
     // Canonical bytes for hashing + storage: re-encode the parsed JSON.
     let raw = match serde_json::to_vec(&env) {
         Ok(v) => v,
         Err(e) => {
             return (
                 StatusCode::BAD_REQUEST,
-                Json(serde_json::json!({"error": format!("invalid tx encoding: {e}")})),
+                Json(json!({"error": format!("invalid tx encoding: {e}")})),
             )
         }
     };
 
     // T51.5a: send through sigpool (parallel verification/preprocessing).
+    // FIX 3: Update match to handle Err(()) and return a proper response
     let raw = match state.sigpool.verify(raw).await {
         Ok(bytes) => bytes,
         Err(()) => {
-            // If the sigpool is down or overloaded, treat as a server error.
             return (
                 StatusCode::SERVICE_UNAVAILABLE,
-                Json(serde_json::json!({"error": "sigpool unavailable"})),
+                Json(json!({"error": "sigpool unavailable"})),
             );
         }
     };
@@ -2752,27 +2771,31 @@ async fn main() -> anyhow::Result<()> {
     let dag_da_worker_arc = Arc::new(dag_da_worker);
     let dag_current_round = Arc::new(RwLock::new(consensus_dag::Round(0)));
     
-    // Create executor shim
-    let dag_shim = consensus_dag::DagExecutorShim::new(
+    // Create executor shim (needed for its Arc references, even if unused directly here)
+    let _dag_shim = consensus_dag::DagExecutorShim::new(
         dag_store_arc.clone(),
         dag_ordering_arc.clone(),
         dag_da_worker_arc.clone(),
         10, // 10 second payload timeout
     );
     
+    // 🔥 DELETE OLD DAG RUNNER BLOCK HERE 🔥
+    /*
+    // Old block to delete:
     // Spawn DAG runner
     // A21-A22: Simplified checkpoint path
     let checkpoint_dir = Some(std::path::PathBuf::from(&cfg.datadir).join("checkpoints"));
     let dag_runner_handle = dag_runner::DagRunnerHandle::spawn(
-        100, // 100ms tick interval
+        100,
         dag_store_arc.clone(),
-        dag_ordering_arc.clone(),
-        dag_da_worker_arc.clone(),
-        dag_shim,
-        checkpoint_dir,
+        ordering_arc.clone(),
+        da_worker_arc.clone(),
+        app_state.clone(),
+        None, // or Some(checkpoint_dir)
     );
     let dag_runner = Some(Arc::new(dag_runner_handle));
     log::info!("✅ DAG consensus runner started");
+    */
 
     let state = AppState {
         runtime_config: runtime_config.clone(),
@@ -2785,6 +2808,9 @@ async fn main() -> anyhow::Result<()> {
         peers: peer_svc.state(),
         peer_svc: peer_svc.clone(),
         config_file_path: args.config_file.clone(),
+		// ADDED: Initialize the new STM fields
+		accounts_stm: Arc::new(tokio::sync::Mutex::new(eezo_ledger::Accounts::default())),
+		supply_stm: Arc::new(tokio::sync::Mutex::new(eezo_ledger::Supply::default())),
 
         block_height: block_height.clone(),
         mempool: mempool.clone(),
@@ -2795,8 +2821,8 @@ async fn main() -> anyhow::Result<()> {
         treasury_addr: treasury_canonical.clone(),
         #[cfg(feature = "persistence")]
         db: persistence.clone(),
-		// A18: DAG consensus runner
-        dag_runner,
+		// dag_runner will be initialized below
+        dag_runner: None, 
         dag_store: dag_store_arc.clone(),
         dag_ordering: dag_ordering_arc.clone(),
         dag_da_worker: dag_da_worker_arc.clone(),
@@ -2812,6 +2838,33 @@ async fn main() -> anyhow::Result<()> {
         // T36.8: plumb CLI/env-configured datadir into AppState
         datadir: Some(std::path::PathBuf::from(cfg.datadir.clone())),
     };
+
+    // ─────────────────────────────────────────────
+    // ✅ Correct place to spawn DAG runner (state exists)
+    // ─────────────────────────────────────────────
+    let checkpoint_dir = Some(std::path::PathBuf::from(&cfg.datadir).join("checkpoints"));
+
+    let dag_runner_handle = dag_runner::DagRunnerHandle::spawn(
+        100,
+        dag_store_arc.clone(),
+        dag_ordering_arc.clone(),
+        dag_da_worker_arc.clone(),
+        // Now 'state' is a valid Arc<AppState> and can be cloned and passed.
+        Arc::new(state.clone()), // Clone the Arc<AppState> instance
+        checkpoint_dir,
+    );
+
+    let dag_runner = Some(Arc::new(dag_runner_handle));
+    log::info!("✅ DAG consensus runner started");
+    
+    // Now replace the placeholder AppState.dag_runner with the real one.
+    // We must rebuild AppState with the correct dag_runner field.
+    let state = AppState {
+        dag_runner, // Pass the newly created Arc<DagRunnerHandle>
+        ..state
+    };
+
+
     println!(
         "✅ AppState initialized: ready_flag={}, version={}, git_sha={:?}",
         ready_flag.load(Ordering::SeqCst),

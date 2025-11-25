@@ -4,14 +4,9 @@ use prometheus::{
     register_histogram_vec, register_int_counter, register_int_counter_vec,
     register_int_gauge, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge,
 };
-// only needed when `state-sync` metrics are compiled
-#[cfg(feature = "state-sync")]
-use prometheus::register_histogram;
-
-// T54: Import Histogram for parallel metrics
+// T54: Import Histogram for parallel metrics - consolidated import
 #[cfg(feature = "metrics")]
 use prometheus::{register_histogram, Histogram};
-
 
 // --- Remove AtomicU64 imports if they are now unused ---
 // use std::sync::atomic::{AtomicU64, Ordering};
@@ -1043,6 +1038,41 @@ pub static EEZO_EXEC_WAVE_FUSED_LEN: Lazy<Histogram> = Lazy::new(|| {
     )
     .unwrap()
 });
+
+// -----------------------------------------------------------------------------
+// T54.1.3 — Block-STM metrics (New)
+// -----------------------------------------------------------------------------
+pub static EEZO_EXEC_STM_RETRIES_TOTAL: Lazy<prometheus::IntCounter> = Lazy::new(|| {
+    prometheus::register_int_counter!(
+        "eezo_exec_stm_retries_total",
+        "STM retries due to conflicts"
+    ).unwrap()
+});
+pub static EEZO_EXEC_STM_CONFLICTS_TOTAL: Lazy<prometheus::IntCounter> = Lazy::new(|| {
+    prometheus::register_int_counter!(
+        "eezo_exec_stm_conflicts_total",
+        "Detected read/write conflicts"
+    ).unwrap()
+});
+pub static EEZO_EXEC_STM_ABORTS_TOTAL: Lazy<prometheus::IntCounter> = Lazy::new(|| {
+    prometheus::register_int_counter!(
+        "eezo_exec_stm_aborts_total",
+        "Transactions aborted after max retries"
+    ).unwrap()
+});
+pub static EEZO_EXEC_STM_APPLY_BLOCK_MS: Lazy<prometheus::Histogram> = Lazy::new(|| {
+    prometheus::register_histogram!(
+        "eezo_exec_stm_apply_block_ms",
+        "Total STM apply_block duration ms"
+    ).unwrap()
+});
+pub static EEZO_EXEC_STM_COMMIT_MS: Lazy<prometheus::Histogram> = Lazy::new(|| {
+    prometheus::register_histogram!(
+        "eezo_exec_stm_commit_ms",
+        "STM commit phase duration ms"
+    ).unwrap()
+});
+
 // -----------------------------------------------------------------------------
 // T51.5a — sigpool metrics
 // -----------------------------------------------------------------------------

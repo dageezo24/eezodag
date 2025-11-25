@@ -45,6 +45,8 @@ dirs = "5.0"
 anyhow = "1.0"
 chrono = "0.4"
 url = "2.5"
+dashmap = "5.5"
+
 
 # T54 FIX: Add Rayon and num_cpus for parallel executor
 rayon = "1.10"

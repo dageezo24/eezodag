@@ -1,7 +1,7 @@
 //! T4: Double-sign evidence container (legacy HotStuff - stub).
 //! DAG-BFT uses different equivocation detection.
 
-use serde::{Deserialize, Serialize};
+// use serde::{Deserialize, Serialize}; // unused here
 use crate::tx::SigBytes;
 
 /// step: 0=Proposal, 1=PreVote, 2=PreCommit (legacy)

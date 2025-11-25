@@ -1636,6 +1636,7 @@ dependencies = [
  "chrono",
  "clap",
  "consensus-dag",
+ "dashmap 5.5.3",
  "dirs",
  "eezo-crypto",
  "eezo-ledger",
