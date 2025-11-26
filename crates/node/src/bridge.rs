@@ -762,7 +762,7 @@ pub async fn get_bridge_summary(
 /// Returns real { height, tx_id, leaf_hex, index, branch_hex[] } from the ledger.
 /// Requires building node with: `--features "persistence,eth-ssz"`
 pub async fn get_bridge_branch(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     Query(params): Query<HashMap<String, String>>,
 ) -> (StatusCode, Json<serde_json::Value>) {
     // T36.8: metrics (count query + served)

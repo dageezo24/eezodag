@@ -22,11 +22,19 @@ use num_cpus; // Required for apply_block_stm threads
 
 // ✅ PATCH 1: Import STM and necessary types
 use crate::executor::{apply_block_stm, ExecCtx, ExecInput};
-use crate::mempool::SharedMempool;
+use crate::mempool::{SharedMempool, TxEntry}; // Import TxEntry for requeue logic
 use eezo_ledger::SignedTx;
 
 #[cfg(feature = "metrics")]
 use crate::metrics::{bridge_emitted_inc, bridge_latest_set};
+
+// Read per-vertex tx cap from env (EEZO_DAG_PAYLOAD_MAX_TX), default 50
+fn dag_payload_max_tx_from_env() -> usize {
+    std::env::var("EEZO_DAG_PAYLOAD_MAX_TX")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(50)
+}
 
 #[cfg(feature = "checkpoints")]
 use eezo_ledger::checkpoints::{
@@ -42,21 +50,22 @@ pub trait AppStateSTM: Send + Sync + 'static {
     fn mempool(&self) -> SharedMempool;
 }
 
-
 /// DAG Runner Handle - replaces CoreRunnerHandle for DAG consensus
-pub struct DagRunnerHandle {
+pub struct DagRunnerHandle { // Renamed from DagRunner
     stop: Arc<AtomicBool>,
     // store JoinHandle behind a mutex'd Option so join() can borrow & take it once
     join: Mutex<Option<tokio::task::JoinHandle<()>>>,
     // Shared current round for status endpoint
     current_round: Arc<RwLock<Round>>,
+    // ✅ Long-lived mempool reference to prevent hidden resets
+    mempool: SharedMempool,
 }
 
-impl DagRunnerHandle {
+impl DagRunnerHandle { // Renamed from DagRunner
     /// Spawn the DAG runner with given tick interval (milliseconds)
     pub fn spawn<S>(
         tick_ms: u64,
-        store: Arc<DagStore>,            // <- T54.1.3: Arc<RwLock<DagStore>> -> Arc<DagStore>
+        store: Arc<DagStore>,            
         ordering: Arc<OrderingEngine>,
         da_worker: Arc<DAWorker>,
         state: Arc<S>, // Added AppState for STM access
@@ -69,6 +78,10 @@ impl DagRunnerHandle {
         let stop_clone = stop.clone();
         let current_round_shared = Arc::new(RwLock::new(Round(0)));
         let current_round_clone = current_round_shared.clone();
+
+        // ✅ Get mempool access ONCE and hold it forever
+        let mempool = state.mempool();
+        let mempool_clone = mempool.clone();
 
         // Initialize the shim and set the execution hook
         let mut shim = DagExecutorShim::new(
@@ -85,7 +98,8 @@ impl DagRunnerHandle {
         let exec_hook = std::sync::Arc::new(move |height: u64, txs: &[SignedTx]| -> Result<(), String> {
             let ctx = ExecCtx::new(accounts.clone(), supply.clone());
             let input = ExecInput::new(txs.to_vec(), height, ctx);
-            let outcome = apply_block_stm(num_cpus::get(), input);
+            // Use STM threads equal to number of CPU cores
+            let outcome = apply_block_stm(num_cpus::get(), input); 
 
             match outcome.result {
                 Ok(()) => Ok(()),
@@ -94,12 +108,8 @@ impl DagRunnerHandle {
         });
 
         shim.set_exec_hook(exec_hook);
-
-        // Get mempool access for vertex production
-        let mempool = state.mempool();
         
         // Author ID for this node - use EEZO_NODE_ID env var or generate deterministically
-        // In production, this would be derived from the node's validator key
         let author_id = {
             let node_id_bytes: [u8; 32] = std::env::var("EEZO_NODE_ID")
                 .ok()
@@ -120,7 +130,11 @@ impl DagRunnerHandle {
         log::info!("DagRunner: using author_id={}", author_id);
         
         let join_handle = tokio::spawn(async move {
-            log::info!("DagRunner: starting (tick={}ms)", tick_ms);
+            log::info!(
+                "DagRunner: starting (tick={}ms, vertex_tx_cap={})",
+                tick_ms,
+                dag_payload_max_tx_from_env()
+            );
             
             let mut ticker = interval(Duration::from_millis(tick_ms));
             let mut current_round = Round(0);
@@ -134,6 +148,12 @@ impl DagRunnerHandle {
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(1_048_576);
 
+            // ✅ Transaction count cap (EEZO_DAG_PAYLOAD_MAX_TX, default=50)
+            let vertex_tx_cap: usize = dag_payload_max_tx_from_env();
+
+            // Max number of requeues allowed before final rejection
+            const MAX_REQUEUES: u32 = 10_000;
+
             loop {
                 ticker.tick().await;
 
@@ -142,13 +162,45 @@ impl DagRunnerHandle {
                     break;
                 }
 
-                // STEP 1: Produce a vertex from mempool transactions (T54.1.4)
-                // This is the CRITICAL missing piece that connects mempool → DAG
-                let peeked_txs = mempool.peek_by_bytes(target_payload_bytes).await;
+                let before_mempool_size = mempool_clone.len().await;
+
+                // STEP 1: Produce a vertex from mempool transactions 
                 
-                // Track tx hashes for later marking as included
-                let peeked_hashes: Vec<crate::mempool::TxHash> = peeked_txs.iter()
-                    .map(|tx_bytes| *blake3::hash(tx_bytes).as_bytes())
+                // Pop the batch destructively. We will requeue what we don't use.
+                // This returns Vec<Arc<TxEntry>>
+                let mut batch: Vec<Arc<TxEntry>> = mempool_clone.pop_batch(target_payload_bytes).await;
+
+                if batch.is_empty() {
+                    continue;
+                }
+                
+                // Determine the actual size to use for the vertex (cap)
+                let cap = batch.len().min(vertex_tx_cap);
+
+                // 2) dag_runner.rs — fix the cap path to use requeue(entry, …) (not bytes)
+                // Requeue the entries that overflow the vertex cap.
+                if cap < batch.len() {
+                    let overflow: Vec<Arc<TxEntry>> = batch.drain(cap..).collect();
+                    log::debug!(
+                        "DagRunner: capping vertex to {} transactions, requeuing {}",
+                        cap,
+                        overflow.len()
+                    );
+                    
+                    for entry in overflow {
+                        let _ = mempool_clone.requeue(entry, MAX_REQUEUES).await;
+                    }
+                }
+                
+                // The remaining `batch` is the set of transactions to be included in the vertex.
+                
+                // Track raw bytes and hashes for building payload and inclusion marking
+                let peeked_txs: Vec<Vec<u8>> = batch.iter()
+                    .map(|entry| entry.bytes.to_vec())
+                    .collect();
+
+                let peeked_hashes: Vec<crate::mempool::TxHash> = batch.iter()
+                    .map(|entry| entry.hash)
                     .collect();
                 
                 if !peeked_txs.is_empty() {
@@ -226,20 +278,27 @@ impl DagRunnerHandle {
                                 bundle.tx_count
                             );
                             
-                            // Pop the transactions we just committed from mempool
-                            // Use the pre-computed hashes to mark the specific transactions
-                            let committed = mempool.pop_batch(target_payload_bytes).await;
-                            for entry in committed {
-                                // Only mark as included if hash was in our peeked set
-                                if peeked_hashes.contains(&entry.hash) {
-                                    mempool.mark_included(&entry.hash, block_height, entry.bytes.len()).await;
-                                }
+                            // Mark the original transactions used in the vertex as included.
+                            for hash in peeked_hashes {
+                                // Since we popped them before creating the vertex, we only need to update status.
+                                // Using a safe estimate for byte accounting for the final status update.
+                                const AVG_TX_BYTES: usize = 500; 
+                                mempool_clone.mark_included(&hash, block_height, AVG_TX_BYTES).await;
                             }
                             
                             #[cfg(feature = "metrics")]
                             {
                                 crate::metrics::EEZO_DAG_COMMITTED_VERTICES.inc_by(bundle.vertices.len() as u64);
                                 // NOTE: EEZO_TXS_INCLUDED_TOTAL is incremented in STM executor per applied tx
+                            }
+
+                            // ✅ Check for unexpected mempool resets
+                            let after_mempool_size = mempool_clone.len().await;
+                            if after_mempool_size == 0 && before_mempool_size > 100 {
+                                log::warn!(
+                                    "DagRunner: mempool length dropped from {} to 0 within round; check for unintended clears",
+                                    before_mempool_size
+                                );
                             }
 
                             // Emit checkpoint if needed
@@ -259,6 +318,7 @@ impl DagRunnerHandle {
                         }
                         Err(e) => {
                             log::error!("DagRunner: bundle processing failed: {}", e);
+                            // If execution fails, we assume the simulator handles re-queueing of failed TXs.
                         }
                     }
                 }
@@ -283,7 +343,13 @@ impl DagRunnerHandle {
             stop, 
             join: Mutex::new(Some(join_handle)),
             current_round: current_round_shared,
+            mempool, 
         }
+    }
+
+    /// Get the long-lived mempool reference
+    pub fn mempool(&self) -> &SharedMempool {
+        &self.mempool
     }
 
     /// Get current round (for status endpoint)
@@ -390,7 +456,6 @@ mod tests {
         fn mempool(&self) -> SharedMempool { self.mempool.clone() }
     }
 
-
     #[tokio::test]
     async fn test_dag_runner_stop() {
         let (store, ordering, da_worker) = consensus_dag::initialize();
@@ -406,7 +471,7 @@ mod tests {
             mempool: SharedMempool::new(Mempool::new(1000, 10_000_000, 100, 600)),
         });
 
-        let handle = DagRunnerHandle::spawn(
+        let runner = DagRunnerHandle::spawn( // Updated to use DagRunnerHandle
             100, // 100ms tick
             store_arc,
             ordering_arc,
@@ -419,7 +484,40 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(250)).await;
 
         // Stop it
-        handle.stop();
-        handle.join().await;
+        runner.stop();
+        runner.join().await;
+    }
+
+    #[tokio::test]
+    async fn test_dag_runner_mempool_persistence() {
+        let (store, ordering, da_worker) = consensus_dag::initialize();
+        
+        let store_arc     = Arc::new(store);
+        let ordering_arc  = Arc::new(ordering);
+        let da_worker_arc = Arc::new(da_worker);
+
+        // Create a real mempool instance
+        let mempool = SharedMempool::new(Mempool::new(1000, 10_000_000, 100, 600));
+        
+        let mock_state = Arc::new(MockAppState {
+            accounts: Arc::new(std::sync::Mutex::new(Accounts::default())), 
+            supply: Arc::new(std::sync::Mutex::new(Supply::default())),
+            mempool: mempool.clone(),
+        });
+
+        let runner = DagRunnerHandle::spawn( // Updated to use DagRunnerHandle
+            100,
+            store_arc,
+            ordering_arc,
+            da_worker_arc,
+            mock_state,
+            None,
+        );
+
+        // Verify the runner holds the same mempool instance
+        assert!(Arc::ptr_eq(runner.mempool().0.clone(), mempool.0.clone()));
+
+        runner.stop();
+        runner.join().await;
     }
 }

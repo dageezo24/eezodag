@@ -1435,6 +1435,10 @@ async fn post_tx_raw_admin(
             (StatusCode::SERVICE_UNAVAILABLE, Json(serde_json::json!({"error":"mempool full"}))),
         Err(crate::mempool::SubmitError::BytesCapReached) =>
             (StatusCode::SERVICE_UNAVAILABLE, Json(serde_json::json!({"error":"mempool byte cap reached"}))),
+        Err(crate::mempool::SubmitError::InvalidTx) =>
+            (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error":"invalid tx"}))),
+        Err(crate::mempool::SubmitError::BadNonceTooLow) =>
+            (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error":"bad nonce (too low)"}))),
     }
 }
 // 
@@ -2472,12 +2476,32 @@ async fn main() -> anyhow::Result<()> {
     // -- Mempool runtime config (T30) ----------------------------------------
     // Defaults are safe for a devnet / single-node PoA.
     let mp_max_len       = env_usize("EEZO_MEMPOOL_MAX_LEN", 10_000);
-    let mp_max_bytes     = env_usize("EEZO_MEMPOOL_MAX_BYTES", 64 * 1024 * 1024);
-    // 64 MiB
-    let mp_rate_capacity = env_usize("EEZO_MEMPOOL_RATE_CAP", 60) as u32;
-    // burst
-    let mp_rate_per_min  = env_usize("EEZO_MEMPOOL_RATE_PER_MIN", 600) as u32;
-    // steady
+    let mp_max_bytes     = env_usize("EEZO_MEMPOOL_MAX_BYTES", 64 * 1024 * 1024); // 64 MiB
+    let mp_rate_capacity = env_usize("EEZO_MEMPOOL_RATE_CAP", 60) as u32; // burst bucket capacity
+    // Support both names for the per-minute refill: prefer the shorter alias if present.
+    let mp_rate_per_min: u32 = {
+        // try alias first
+        if let Ok(s) = std::env::var("EEZO_MEMPOOL_PER_MIN") {
+            if let Ok(v) = s.trim().parse::<usize>() { v as u32 } else {
+                env_usize("EEZO_MEMPOOL_RATE_PER_MIN", 600) as u32
+            }
+        } else {
+            env_usize("EEZO_MEMPOOL_RATE_PER_MIN", 600) as u32
+        }
+    };
+
+    // Log whether rate limiting is enabled or disabled (zero = disabled).
+    if mp_rate_capacity == 0 || mp_rate_per_min == 0 {
+        log::warn!(
+            "Mempool rate limit: DISABLED (cap={}, per_min={})",
+            mp_rate_capacity, mp_rate_per_min
+        );
+    } else {
+        log::info!(
+            "Mempool rate limit: cap={}, per_min={}",
+            mp_rate_capacity, mp_rate_per_min
+        );
+    }
     let mempool = crate::mempool::SharedMempool::new(crate::mempool::Mempool::new(
         mp_max_len,
         mp_max_bytes,
@@ -2697,7 +2721,7 @@ async fn main() -> anyhow::Result<()> {
     let receipts = Arc::new(RwLock::new(HashMap::<String, Receipt>::new()));
 
     // A18: Initialize DAG consensus components
-    // A21-A22: DagStore uses internal DashMap, no external RwLock needed
+    // A21-A22: DagStore thread-safe internally
     log::info!("Initializing DAG consensus system...");
     let (dag_store, dag_ordering, dag_da_worker) = consensus_dag::initialize();
     let dag_store_arc = Arc::new(dag_store);  // Thread-safe internally
@@ -2705,32 +2729,7 @@ async fn main() -> anyhow::Result<()> {
     let dag_da_worker_arc = Arc::new(dag_da_worker);
     let dag_current_round = Arc::new(RwLock::new(consensus_dag::Round(0)));
     
-    // Create executor shim (needed for its Arc references, even if unused directly here)
-    let _dag_shim = consensus_dag::DagExecutorShim::new(
-        dag_store_arc.clone(),
-        dag_ordering_arc.clone(),
-        dag_da_worker_arc.clone(),
-        10, // 10 second payload timeout
-    );
-    
-    // 🔥 DELETE OLD DAG RUNNER BLOCK HERE 🔥
-    /*
-    // Old block to delete:
-    // Spawn DAG runner
-    // A21-A22: Simplified checkpoint path
-    let checkpoint_dir = Some(std::path::PathBuf::from(&cfg.datadir).join("checkpoints"));
-    let dag_runner_handle = dag_runner::DagRunnerHandle::spawn(
-        100,
-        dag_store_arc.clone(),
-        ordering_arc.clone(),
-        da_worker_arc.clone(),
-        app_state.clone(),
-        None, // or Some(checkpoint_dir)
-    );
-    let dag_runner = Some(Arc::new(dag_runner_handle));
-    log::info!("✅ DAG consensus runner started");
-    */
-
+ 
     let state = AppState {
         runtime_config: runtime_config.clone(),
         ready_flag: ready_flag.clone(),
@@ -2755,7 +2754,7 @@ async fn main() -> anyhow::Result<()> {
         treasury_addr: treasury_canonical.clone(),
         #[cfg(feature = "persistence")]
         db: persistence.clone(),
-		// dag_runner will be initialized below
+		// dag_runner is initialized below
         dag_runner: None, 
         dag_store: dag_store_arc.clone(),
         dag_ordering: dag_ordering_arc.clone(),
@@ -2778,16 +2777,18 @@ async fn main() -> anyhow::Result<()> {
     // ─────────────────────────────────────────────
     let checkpoint_dir = Some(std::path::PathBuf::from(&cfg.datadir).join("checkpoints"));
 
+    // 1. Spawn the runner using the partial state initialized above.
     let dag_runner_handle = dag_runner::DagRunnerHandle::spawn(
         100,
         dag_store_arc.clone(),
         dag_ordering_arc.clone(),
         dag_da_worker_arc.clone(),
-        // Now 'state' is a valid Arc<AppState> and can be cloned and passed.
-        Arc::new(state.clone()), // Clone the Arc<AppState> instance
+        // Clone the Arc<AppState> instance
+        Arc::new(state.clone()), 
         checkpoint_dir,
     );
 
+    // 2. Wrap it in Arc for thread-safety and store in AppState.
     let dag_runner = Some(Arc::new(dag_runner_handle));
     log::info!("✅ DAG consensus runner started");
     
