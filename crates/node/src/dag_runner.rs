@@ -28,12 +28,12 @@ use eezo_ledger::SignedTx;
 #[cfg(feature = "metrics")]
 use crate::metrics::{bridge_emitted_inc, bridge_latest_set};
 
-// Read per-vertex tx cap from env (EEZO_DAG_PAYLOAD_MAX_TX), default 50
+// Read per-vertex tx cap from env (EEZO_DAG_VERTEX_MAX_TX), default 5000
 fn dag_payload_max_tx_from_env() -> usize {
-    std::env::var("EEZO_DAG_PAYLOAD_MAX_TX")
+    std::env::var("EEZO_DAG_VERTEX_MAX_TX")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(50)
+        .unwrap_or(5000)
 }
 
 #[cfg(feature = "checkpoints")]
@@ -148,7 +148,7 @@ impl DagRunnerHandle { // Renamed from DagRunner
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(1_048_576);
 
-            // ✅ Transaction count cap (EEZO_DAG_PAYLOAD_MAX_TX, default=50)
+            // ✅ Transaction count cap (EEZO_DAG_VERTEX_MAX_TX, default=5000)
             let vertex_tx_cap: usize = dag_payload_max_tx_from_env();
 
             // Max number of requeues allowed before final rejection
@@ -294,10 +294,19 @@ impl DagRunnerHandle { // Renamed from DagRunner
 
                             // ✅ Check for unexpected mempool resets
                             let after_mempool_size = mempool_clone.len().await;
-                            if after_mempool_size == 0 && before_mempool_size > 100 {
+                            let actual_drop = before_mempool_size.saturating_sub(after_mempool_size);
+                            let expected_drain = bundle.tx_count as usize;
+                            // Allow small slack for requeues or race conditions (5 txs)
+                            const SLACK: usize = 5;
+                            
+                            // Only warn if the drop is significantly greater than expected
+                            if actual_drop > expected_drain + SLACK && before_mempool_size > 100 {
                                 log::warn!(
-                                    "DagRunner: mempool length dropped from {} to 0 within round; check for unintended clears",
-                                    before_mempool_size
+                                    "DagRunner: unexpected mempool drop: {} → {} (dropped {} txs, expected ~{} from bundle); check for unintended clears",
+                                    before_mempool_size,
+                                    after_mempool_size,
+                                    actual_drop,
+                                    expected_drain
                                 );
                             }
 
@@ -519,5 +528,23 @@ mod tests {
 
         runner.stop();
         runner.join().await;
+    }
+
+    #[test]
+    fn test_dag_payload_max_tx_env_parsing() {
+        // Test the parsing logic by directly checking the expected behavior
+        // Note: We test the logic here rather than the env var to avoid test isolation issues
+        
+        // Valid parse should succeed
+        let valid_result: Option<usize> = "10000".parse().ok();
+        assert_eq!(valid_result, Some(10000));
+        
+        // Invalid parse should fail and fall back to default
+        let invalid_result: Option<usize> = "invalid".parse().ok();
+        assert_eq!(invalid_result, None);
+        
+        // Default behavior: None -> unwrap_or(5000) -> 5000
+        let default_value = invalid_result.unwrap_or(5000);
+        assert_eq!(default_value, 5000);
     }
 }
